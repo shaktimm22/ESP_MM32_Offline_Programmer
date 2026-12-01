@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560">
+<title>MultiFlasher: wiring the target per chip family</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#495057"/></marker></defs>
+<rect width="980" height="560" fill="#ffffff"/>
+<text x="490" y="30" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" fill="#212529" text-anchor="middle" font-weight="bold">Wiring a target board, per chip family</text>
+<text x="490" y="50" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#6c757d" text-anchor="middle" font-weight="normal">Keep the wires under 15 cm and run GND next to CLK / DATA</text>
+<text x="30" y="90" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#212529" text-anchor="start" font-weight="bold">MM32 (SWD)</text>
+<rect x="30" y="102" width="170" height="136" rx="4" fill="#e6f2ea" stroke="#2b8a3e" stroke-width="1.5"/>
+<text x="115" y="256" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">MultiFlasher H2 / J2</text>
+<rect x="780" y="102" width="170" height="136" rx="4" fill="#f8f9fa" stroke="#495057" stroke-width="1.5"/>
+<text x="865" y="256" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">MM32F0010 / F0020 board</text>
+<text x="45" y="130" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#c92a2a" text-anchor="start" font-weight="bold">VDD</text>
+<text x="935" y="130" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#c92a2a" text-anchor="end" font-weight="bold">VDD</text>
+<line x1="200" y1="126" x2="780" y2="126" stroke="#c92a2a" stroke-width="2.2" stroke-dasharray="6 4"/>
+<text x="45" y="160" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#c92a2a" text-anchor="start" font-weight="bold">GND</text>
+<text x="935" y="160" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#c92a2a" text-anchor="end" font-weight="bold">GND</text>
+<line x1="200" y1="156" x2="780" y2="156" stroke="#c92a2a" stroke-width="2.2"/>
+<text x="45" y="190" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#d9480f" text-anchor="start" font-weight="bold">CLK</text>
+<text x="935" y="190" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#d9480f" text-anchor="end" font-weight="bold">SWCLK  PA15</text>
+<line x1="200" y1="186" x2="780" y2="186" stroke="#d9480f" stroke-width="2.2"/>
+<text x="45" y="220" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#d9480f" text-anchor="start" font-weight="bold">DATA</text>
+<text x="935" y="220" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#d9480f" text-anchor="end" font-weight="bold">SWDIO  PA14</text>
+<line x1="200" y1="216" x2="780" y2="216" stroke="#d9480f" stroke-width="2.2"/>
+<text x="30" y="276" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#6c757d" text-anchor="start" font-weight="normal">No NRST. VDD (dashed) only if the programmer powers the board. A 5 V board needs a level shifter.</text>
+<text x="30" y="310" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#212529" text-anchor="start" font-weight="bold">Renesas RA2E1 (SWD)</text>
+<rect x="30" y="322" width="170" height="166" rx="4" fill="#e6f2ea" stroke="#2b8a3e" stroke-width="1.5"/>
+<text x="115" y="506" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">MultiFlasher H2 / J2</text>
+<rect x="780" y="322" width="170" height="166" rx="4" fill="#f8f9fa" stroke="#495057" stroke-width="1.5"/>
+<text x="865" y="506" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">RA2E1 board (MD / P201 must stay high)</text>
+<text x="45" y="350" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#c92a2a" text-anchor="start" font-weight="bold">VDD</text>
+<text x="935" y="350" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#c92a2a" text-anchor="end" font-weight="bold">VCC</text>
+<line x1="200" y1="346" x2="780" y2="346" stroke="#c92a2a" stroke-width="2.2" stroke-dasharray="6 4"/>
+<text x="45" y="380" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#c92a2a" text-anchor="start" font-weight="bold">GND</text>
+<text x="935" y="380" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#c92a2a" text-anchor="end" font-weight="bold">VSS</text>
+<line x1="200" y1="376" x2="780" y2="376" stroke="#c92a2a" stroke-width="2.2"/>
+<text x="45" y="410" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#d9480f" text-anchor="start" font-weight="bold">CLK</text>
+<text x="935" y="410" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#d9480f" text-anchor="end" font-weight="bold">SWCLK  P300</text>
+<line x1="200" y1="406" x2="780" y2="406" stroke="#d9480f" stroke-width="2.2"/>
+<text x="45" y="440" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#d9480f" text-anchor="start" font-weight="bold">DATA</text>
+<text x="935" y="440" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#d9480f" text-anchor="end" font-weight="bold">SWDIO  P108</text>
+<line x1="200" y1="436" x2="780" y2="436" stroke="#d9480f" stroke-width="2.2"/>
+<text x="45" y="470" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#d9480f" text-anchor="start" font-weight="bold">NRST</text>
+<text x="935" y="470" font-family="Consolas, Menlo, monospace" font-size="12.5" fill="#d9480f" text-anchor="end" font-weight="bold">RES</text>
+<line x1="200" y1="466" x2="780" y2="466" stroke="#d9480f" stroke-width="2.2" stroke-dasharray="6 4"/>
+<text x="30" y="526" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#6c757d" text-anchor="start" font-weight="normal">Use H2 for NRST (recommended: connect under reset). Without it, untick “Use RES pin”.</text>
+</svg>

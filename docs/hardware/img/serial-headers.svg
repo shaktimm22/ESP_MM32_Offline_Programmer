@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="500" viewBox="0 0 980 500">
+<title>MultiFlasher: serial / ESP8266 programming headers J1 and H1</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#495057"/></marker></defs>
+<rect width="980" height="500" fill="#ffffff"/>
+<text x="490" y="30" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" fill="#212529" text-anchor="middle" font-weight="bold">Serial and ESP8266 programming: J1 and H1</text>
+<text x="490" y="50" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#6c757d" text-anchor="middle" font-weight="normal">The USB-C socket only charges the battery: the PC link needs a 3.3 V USB-serial adapter</text>
+<rect x="60" y="110" width="40" height="180" rx="3" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="1.5"/>
+<text x="80" y="84" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#212529" text-anchor="middle" font-weight="bold">J1</text>
+<text x="80" y="100" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#6c757d" text-anchor="middle" font-weight="normal">1×5, 2.54 mm</text>
+<rect x="69" y="121.0" width="22" height="22" rx="1" fill="#d4a017" stroke="#8a6d0b" stroke-width="1"/>
+<circle cx="80" cy="132.0" r="4.5" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="110" y="128.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6c757d" text-anchor="start" font-weight="normal">1</text>
+<text x="126" y="133.0" font-family="Consolas, Menlo, monospace" font-size="13" fill="#c92a2a" text-anchor="start" font-weight="bold">+3V3</text>
+<text x="126" y="147.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#6c757d" text-anchor="start" font-weight="normal">only to power the board from the adapter</text>
+<circle cx="80" cy="166.0" r="11" fill="#d4a017" stroke="#8a6d0b" stroke-width="1.2"/>
+<circle cx="80" cy="166.0" r="4.5" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="110" y="162.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6c757d" text-anchor="start" font-weight="normal">2</text>
+<text x="126" y="167.0" font-family="Consolas, Menlo, monospace" font-size="13" fill="#c92a2a" text-anchor="start" font-weight="bold">GND</text>
+<circle cx="80" cy="200.0" r="11" fill="#d4a017" stroke="#8a6d0b" stroke-width="1.2"/>
+<circle cx="80" cy="200.0" r="4.5" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="110" y="196.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6c757d" text-anchor="start" font-weight="normal">3</text>
+<text x="126" y="201.0" font-family="Consolas, Menlo, monospace" font-size="13" fill="#2b8a3e" text-anchor="start" font-weight="bold">IO0</text>
+<text x="126" y="215.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#6c757d" text-anchor="start" font-weight="normal">GPIO0: hold low at reset = load firmware</text>
+<circle cx="80" cy="234.0" r="11" fill="#d4a017" stroke="#8a6d0b" stroke-width="1.2"/>
+<circle cx="80" cy="234.0" r="4.5" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="110" y="230.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6c757d" text-anchor="start" font-weight="normal">4</text>
+<text x="126" y="235.0" font-family="Consolas, Menlo, monospace" font-size="13" fill="#2b8a3e" text-anchor="start" font-weight="bold">TX</text>
+<text x="126" y="249.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#6c757d" text-anchor="start" font-weight="normal">ESP8266 TXD0 → adapter RX</text>
+<circle cx="80" cy="268.0" r="11" fill="#d4a017" stroke="#8a6d0b" stroke-width="1.2"/>
+<circle cx="80" cy="268.0" r="4.5" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="110" y="264.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6c757d" text-anchor="start" font-weight="normal">5</text>
+<text x="126" y="269.0" font-family="Consolas, Menlo, monospace" font-size="13" fill="#2b8a3e" text-anchor="start" font-weight="bold">RX</text>
+<text x="126" y="283.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#6c757d" text-anchor="start" font-weight="normal">ESP8266 RXD0 ← adapter TX</text>
+<text x="670" y="84" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#212529" text-anchor="middle" font-weight="bold">H1</text>
+<text x="670" y="100" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#6c757d" text-anchor="middle" font-weight="normal">2×4 female, 2.54 mm · ESP-01 adapter layout</text>
+<rect x="600" y="140" width="140" height="80" rx="3" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="1.5"/>
+<circle cx="622" cy="162" r="10" fill="#d4a017" stroke="#8a6d0b" stroke-width="1.2"/>
+<circle cx="622" cy="162" r="4" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="622" y="130" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6c757d" text-anchor="middle" font-weight="normal">8</text>
+<text x="622" y="116" font-family="Consolas, Menlo, monospace" font-size="11.5" fill="#c92a2a" text-anchor="middle" font-weight="bold">GND</text>
+<circle cx="654" cy="162" r="10" fill="#d4a017" stroke="#8a6d0b" stroke-width="1.2"/>
+<circle cx="654" cy="162" r="4" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="654" y="130" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6c757d" text-anchor="middle" font-weight="normal">6</text>
+<text x="654" y="116" font-family="Consolas, Menlo, monospace" font-size="11.5" fill="#868e96" text-anchor="middle" font-weight="bold">n.c.</text>
+<circle cx="686" cy="162" r="10" fill="#d4a017" stroke="#8a6d0b" stroke-width="1.2"/>
+<circle cx="686" cy="162" r="4" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="686" y="130" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6c757d" text-anchor="middle" font-weight="normal">4</text>
+<text x="686" y="116" font-family="Consolas, Menlo, monospace" font-size="11.5" fill="#2b8a3e" text-anchor="middle" font-weight="bold">IO0</text>
+<circle cx="718" cy="162" r="10" fill="#d4a017" stroke="#8a6d0b" stroke-width="1.2"/>
+<circle cx="718" cy="162" r="4" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="718" y="130" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6c757d" text-anchor="middle" font-weight="normal">2</text>
+<text x="718" y="116" font-family="Consolas, Menlo, monospace" font-size="11.5" fill="#2b8a3e" text-anchor="middle" font-weight="bold">RX</text>
+<circle cx="622" cy="198" r="10" fill="#d4a017" stroke="#8a6d0b" stroke-width="1.2"/>
+<circle cx="622" cy="198" r="4" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="622" y="242" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6c757d" text-anchor="middle" font-weight="normal">7</text>
+<text x="622" y="258" font-family="Consolas, Menlo, monospace" font-size="11.5" fill="#2b8a3e" text-anchor="middle" font-weight="bold">TX</text>
+<circle cx="654" cy="198" r="10" fill="#d4a017" stroke="#8a6d0b" stroke-width="1.2"/>
+<circle cx="654" cy="198" r="4" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="654" y="242" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6c757d" text-anchor="middle" font-weight="normal">5</text>
+<text x="654" y="258" font-family="Consolas, Menlo, monospace" font-size="11.5" fill="#868e96" text-anchor="middle" font-weight="bold">n.c.</text>
+<circle cx="686" cy="198" r="10" fill="#d4a017" stroke="#8a6d0b" stroke-width="1.2"/>
+<circle cx="686" cy="198" r="4" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="686" y="242" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6c757d" text-anchor="middle" font-weight="normal">3</text>
+<text x="686" y="258" font-family="Consolas, Menlo, monospace" font-size="11.5" fill="#2b8a3e" text-anchor="middle" font-weight="bold">RST</text>
+<rect x="708" y="188" width="20" height="20" rx="1" fill="#d4a017" stroke="#8a6d0b" stroke-width="1"/>
+<circle cx="718" cy="198" r="4" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="718" y="242" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6c757d" text-anchor="middle" font-weight="normal">1</text>
+<text x="718" y="258" font-family="Consolas, Menlo, monospace" font-size="11.5" fill="#c92a2a" text-anchor="middle" font-weight="bold">3.3V</text>
+<text x="670" y="296" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#6c757d" text-anchor="middle" font-weight="normal">Pins as drawn in the schematic (pin 1 bottom right).</text>
+<text x="670" y="312" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#6c757d" text-anchor="middle" font-weight="normal">Check the silkscreen for the orientation on the PCB.</text>
+<text x="30" y="340" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#212529" text-anchor="start" font-weight="bold">USB-serial adapter → J1 (3.3 V logic!)</text>
+<rect x="30" y="354" width="150" height="104" rx="4" fill="#f8f9fa" stroke="#495057" stroke-width="1.5"/>
+<text x="105" y="474" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">USB-serial adapter</text>
+<rect x="560" y="354" width="150" height="104" rx="4" fill="#e6f2ea" stroke="#2b8a3e" stroke-width="1.5"/>
+<text x="635" y="474" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">MultiFlasher J1</text>
+<text x="42" y="378" font-family="Consolas, Menlo, monospace" font-size="12" fill="#c92a2a" text-anchor="start" font-weight="bold">GND</text>
+<text x="698" y="378" font-family="Consolas, Menlo, monospace" font-size="12" fill="#c92a2a" text-anchor="end" font-weight="bold">GND</text>
+<line x1="180" y1="374" x2="560" y2="374" stroke="#c92a2a" stroke-width="2"/>
+<text x="42" y="402" font-family="Consolas, Menlo, monospace" font-size="12" fill="#2b8a3e" text-anchor="start" font-weight="bold">TXD</text>
+<text x="698" y="402" font-family="Consolas, Menlo, monospace" font-size="12" fill="#2b8a3e" text-anchor="end" font-weight="bold">RX  (5)</text>
+<line x1="180" y1="398" x2="560" y2="398" stroke="#2b8a3e" stroke-width="2"/>
+<text x="42" y="426" font-family="Consolas, Menlo, monospace" font-size="12" fill="#2b8a3e" text-anchor="start" font-weight="bold">RXD</text>
+<text x="698" y="426" font-family="Consolas, Menlo, monospace" font-size="12" fill="#2b8a3e" text-anchor="end" font-weight="bold">TX  (4)</text>
+<line x1="180" y1="422" x2="560" y2="422" stroke="#2b8a3e" stroke-width="2"/>
+<text x="42" y="450" font-family="Consolas, Menlo, monospace" font-size="12" fill="#2b8a3e" text-anchor="start" font-weight="bold">DTR / button</text>
+<text x="698" y="450" font-family="Consolas, Menlo, monospace" font-size="12" fill="#2b8a3e" text-anchor="end" font-weight="bold">IO0 (3)</text>
+<line x1="180" y1="446" x2="560" y2="446" stroke="#2b8a3e" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="730" y="380" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#6c757d" text-anchor="start" font-weight="normal">TX and RX cross over.</text>
+<text x="730" y="398" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#6c757d" text-anchor="start" font-weight="normal">To load ESP8266 firmware: hold IO0</text>
+<text x="730" y="414" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#6c757d" text-anchor="start" font-weight="normal">at GND while powering up or resetting</text>
+<text x="730" y="430" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#6c757d" text-anchor="start" font-weight="normal">(RST = H1 pin 3), then upload.</text>
+<text x="730" y="448" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#6c757d" text-anchor="start" font-weight="normal">For the PC app, leave IO0 open.</text>
+</svg>

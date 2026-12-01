@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="360" viewBox="0 0 980 360">
+<title>MultiFlasher: power tree</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#495057"/></marker></defs>
+<rect width="980" height="360" fill="#ffffff"/>
+<text x="490" y="30" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" fill="#212529" text-anchor="middle" font-weight="bold">Power tree</text>
+<rect x="30" y="70" width="150" height="70" rx="4" fill="#f8f9fa" stroke="#495057" stroke-width="1.5"/>
+<text x="105.0" y="92" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#212529" text-anchor="middle" font-weight="bold">USB-C (USB1)</text>
+<text x="105.0" y="110" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">VBUS → V_IN, 5 V</text>
+<text x="105.0" y="126" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">charge only, no data</text>
+<rect x="250" y="70" width="170" height="70" rx="4" fill="#f8f9fa" stroke="#495057" stroke-width="1.5"/>
+<text x="335.0" y="92" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#212529" text-anchor="middle" font-weight="bold">TP4056 (U9)</text>
+<text x="335.0" y="110" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">charger, R11 3k ≈ 400 mA</text>
+<text x="335.0" y="126" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">LED1 done · LED2 charging</text>
+<rect x="500" y="70" width="150" height="70" rx="4" fill="#f8f9fa" stroke="#495057" stroke-width="1.5"/>
+<text x="575.0" y="92" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#212529" text-anchor="middle" font-weight="bold">Li-ion cell (CN1)</text>
+<text x="575.0" y="110" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">2-pin XH 2.54</text>
+<text x="575.0" y="126" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">pin 2 = V_BAT, pin 1 = GND</text>
+<rect x="500" y="200" width="150" height="70" rx="4" fill="#f8f9fa" stroke="#c92a2a" stroke-width="1.5"/>
+<text x="575.0" y="222" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#212529" text-anchor="middle" font-weight="bold">LDO (U10)</text>
+<text x="575.0" y="240" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">V_BAT → +3V3</text>
+<text x="575.0" y="256" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">LDL1117S50R (see note)</text>
+<rect x="740" y="200" width="200" height="70" rx="4" fill="#f8f9fa" stroke="#495057" stroke-width="1.5"/>
+<text x="840.0" y="222" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#212529" text-anchor="middle" font-weight="bold">ESP-12 (U5)</text>
+<text x="840.0" y="240" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">+3V3 · ~80 mA, peaks 400 mA</text>
+<text x="840.0" y="256" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">R/C at VCC: C2, C3, C4</text>
+<rect x="740" y="70" width="200" height="70" rx="4" fill="#f8f9fa" stroke="#495057" stroke-width="1.5"/>
+<text x="840.0" y="92" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#212529" text-anchor="middle" font-weight="bold">WS2812B × 7</text>
+<text x="840.0" y="110" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">VDD = V_BAT via R9 1R</text>
+<text x="840.0" y="126" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">~400 mA at full white</text>
+<rect x="250" y="200" width="170" height="90" rx="4" fill="#f8f9fa" stroke="#495057" stroke-width="1.5"/>
+<text x="335.0" y="222" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#212529" text-anchor="middle" font-weight="bold">J3 → D1 → VDD</text>
+<text x="335.0" y="240" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">jumper 1–2: V_BAT</text>
+<text x="335.0" y="256" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">jumper 2–3: +3V3</text>
+<text x="335" y="278" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">to J2-1 / H2-1</text>
+<line x1="180" y1="105" x2="248" y2="105" stroke="#c92a2a" stroke-width="2" marker-end="url(#arr)"/>
+<text x="214" y="98" font-family="Consolas, Menlo, monospace" font-size="11" fill="#c92a2a" text-anchor="middle" font-weight="normal">V_IN</text>
+<line x1="420" y1="105" x2="498" y2="105" stroke="#c92a2a" stroke-width="2" marker-end="url(#arr)"/>
+<text x="459" y="98" font-family="Consolas, Menlo, monospace" font-size="11" fill="#c92a2a" text-anchor="middle" font-weight="normal">V_BAT</text>
+<line x1="650" y1="105" x2="738" y2="105" stroke="#c92a2a" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="575" y1="140" x2="575" y2="198" stroke="#c92a2a" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="650" y1="235" x2="738" y2="235" stroke="#c92a2a" stroke-width="2" marker-end="url(#arr)"/>
+<text x="694" y="228" font-family="Consolas, Menlo, monospace" font-size="11" fill="#c92a2a" text-anchor="middle" font-weight="normal">+3V3</text>
+<path d="M540,140 L540,170 L380,170 L380,198" fill="none" stroke="#c92a2a" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M560,270 L560,300 L440,300 L440,250 L422,250" fill="none" stroke="#c92a2a" stroke-width="2" marker-end="url(#arr)"/>
+<text x="500" y="316" font-family="Consolas, Menlo, monospace" font-size="11" fill="#c92a2a" text-anchor="middle" font-weight="normal">+3V3</text>
+<text x="30" y="345" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#c92a2a" text-anchor="start" font-weight="normal">Note: U10 is marked LDL1117S50R (5.0 V output). For a 3.3 V rail it should be LDL1117S33R; check the fitted part before connecting a target.</text>
+</svg>

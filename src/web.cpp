@@ -80,7 +80,7 @@ static void sendText(const String &s) {
 static bool readOnly(const String &line) {
   String cmd = line.substring(0, line.indexOf(' ') < 0 ? line.length() : line.indexOf(' '));
   cmd.toUpperCase();
-  return cmd == "PING" || cmd == "INFO" || cmd == "CHIPS";
+  return cmd == "PING" || cmd == "INFO" || cmd == "CHIPS" || cmd == "LIST";
 }
 
 static void handleCmd() {
@@ -131,7 +131,9 @@ static void handleUploadData() {
       }
       String fields = s_server.arg("fields");
       fields.trim();
-      String line = "BEGIN " + token(s_server.arg("size"), "0") + " " + token(s_server.arg("crc"), "0") + " " +
+      String slot = s_server.arg("slot");
+      slot.trim();
+      String line = "BEGIN " + (slot.length() ? "slot=" + slot + " " : String()) + token(s_server.arg("size"), "0") + " " + token(s_server.arg("crc"), "0") + " " +
                     fields + " " + token(s_server.arg("name"), "web_upload");
       s_upReply = s_hooks.command(line.c_str());
       s_upFailed = !s_upReply.startsWith("@OK");

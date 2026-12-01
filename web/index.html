@@ -166,6 +166,20 @@ tbody tr.sel { background: var(--accent); color: #fff; }
 .form label { font-size: 12px; }
 @media (max-width: 520px) { .form { grid-template-columns: 1fr 1fr; } }
 .radios label { display: flex; gap: 8px; align-items: center; padding: 3px 0; cursor: pointer; }
+dialog input[type=text] { width: 100%; margin-bottom: 4px; }
+
+/* stored firmware slots */
+.slots { border: 1px solid var(--border); margin-top: 6px; background: var(--field); }
+.slot { display: flex; align-items: center; gap: 4px 8px; padding: 6px 8px; border-top: 1px solid var(--border); border-left: 3px solid transparent; cursor: pointer; flex-wrap: wrap; }
+.slot:first-child { border-top: 0; }
+.slot:hover:not(.empty):not(.sel) { background: var(--btn); }
+.slot.sel { background: var(--accent-soft); border-left-color: var(--accent); cursor: default; }
+.slot.empty { cursor: default; color: var(--muted); font-size: 12px; }
+.slot .sn { min-width: 18px; text-align: center; font-weight: 700; }
+.slot.sel .sn { color: var(--accent-text); }
+.slot .si { flex: 1; min-width: 140px; }
+.slot .si b { word-break: break-all; }
+.family.locked .seg input:not(:checked) + span { opacity: .5; }
 </style>
 </head>
 <body data-family="mm32">
@@ -187,7 +201,7 @@ tbody tr.sel { background: var(--accent); color: #fff; }
     <label><input type="radio" name="family" value="fortior" class="conn-only"><span>Fortior FU68xx (FICE)</span></label>
     <label><input type="radio" name="family" value="renesas" class="conn-only"><span>Renesas RA2E1 (SWD)</span></label>
   </div>
-  <span class="muted">Switches the programmer immediately. Each family keeps its own stored firmware.</span>
+  <span class="muted" id="famNote">Switches the programmer immediately.</span>
 </div>
 
 <main>
@@ -196,9 +210,21 @@ tbody tr.sel { background: var(--accent); color: #fff; }
       <div class="card-head"><span class="step">2</span><h2>On the programmer</h2>
         <button class="link conn-only" id="refreshBtn">Refresh</button></div>
       <div class="card-body">
+        <div class="muted" id="devSlot">Selected firmware</div>
         <div class="big" id="devName">—</div>
         <div class="muted" id="devDetail">Connect to see the stored firmware.</div>
         <div class="match" id="match"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Stored firmware</h2><span class="step" id="slotUse">–</span>
+        <button class="link conn-only" id="slotsRefresh">Refresh</button></div>
+      <div class="card-body">
+        <div class="muted" id="slotFree">Connect to see the stored firmware.</div>
+        <div class="slots" id="slots"></div>
+        <div class="row" style="margin-top:8px"><span class="muted fill">Tap a firmware to select it for flashing.</span>
+          <button class="btn conn-only" id="delAllBtn">Delete all</button></div>
       </div>
     </section>
 
@@ -217,6 +243,11 @@ tbody tr.sel { background: var(--accent); color: #fff; }
           <span class="checks"><label><input type="checkbox" id="wdt">Watchdog enable</label></span>
           <span>Option bytes</span>
           <input type="text" id="opt" maxlength="11" spellcheck="false" autocomplete="off">
+        </div>
+        <div class="row" style="margin-bottom:8px">
+          <span>Store in</span>
+          <select id="upSlot" class="conn-only"><option value="">New / replace same name</option></select>
+          <span class="muted fill" id="upWhere"></span>
         </div>
         <div class="row">
           <span class="mm32-only">For chip</span>
@@ -283,8 +314,9 @@ tbody tr.sel { background: var(--accent); color: #fff; }
     </section>
 
     <section class="card">
-      <div class="card-head"><h2>Production counters</h2>
-        <button class="link conn-only" id="resetCntBtn">Reset counters</button></div>
+      <div class="card-head"><h2>Production counters <span class="muted" id="cntWhat"></span></h2>
+        <button class="link conn-only" id="resetCntBtn">Reset all counters</button></div>
+      <div class="muted" id="cntTot" style="padding:2px 14px 0"></div>
       <div class="card-body tiles">
         <div class="tile pass"><div class="t">PASS</div><div class="n" id="nPass">0</div></div>
         <div class="tile fail"><div class="t">FAIL</div><div class="n" id="nFail">0</div></div>
@@ -315,6 +347,7 @@ tbody tr.sel { background: var(--accent); color: #fff; }
 
 <dialog id="msgDlg">
   <h3 id="msgTitle"></h3><p id="msgText"></p>
+  <input type="text" id="msgInput" maxlength="47" spellcheck="false" autocomplete="off" hidden>
   <div class="btns"><button class="btn" id="msgCancel">Cancel</button><button class="btn accent" id="msgOk">OK</button></div>
 </dialog>
 
@@ -564,6 +597,17 @@ function parseChips(text) {
     return { id: parseInt(dev, 16), name, kb: +kb, page: +page, builtin: kind === "b" };
   });
 }
+// LIST reply: "sel= used= max= free= family=" then "<n>:<size>:<crc>:<pass>:<fail>:<name>" per stored firmware
+function parseList(text) {
+  const slots = [], kv = [];
+  for (const tok of text.trim().split(/\s+/)) {
+    const m = /^(\d+):(\d+):(0x[0-9a-f]+):(\d+):(\d+):(.*)$/i.exec(tok);
+    if (m) slots[+m[1]] = { n: +m[1], size: +m[2], crc: m[3], pass: +m[4], fail: +m[5], name: m[6] };
+    else kv.push(tok);
+  }
+  const o = parseKv(kv.join(" "));
+  return { sel: +o.sel || 0, used: +o.used || 0, max: +o.max || 7, free: +o.free || 0, slots };
+}
 function parseReply(name, text) {
   const m = /^@(OK|ERR) (\S+) ?([\s\S]*)$/.exec(text.trim());
   if (!m) throw new Error(`${name}: unexpected reply from programmer`);
@@ -594,6 +638,7 @@ const S = {
   info: {}, chips: [], chipsFresh: false, saved: null, image: null, lastDetect: null, identifyOpen: false, results: [],
   family: FAMILIES[store.get("family", "mm32")] ? store.get("family", "mm32") : "mm32",  // best guess until INFO arrives
   file: null,  // { name, bytes } of the picked file, re-parsed when the family changes
+  list: null,  // LIST: { sel, used, max, free, slots: [n] -> { n, size, crc, pass, fail, name } }
 };
 
 // ------------------------------------------------------------------ log / dialogs
@@ -608,22 +653,27 @@ function log(text, tag) {
   while (el.childNodes.length > 1000) el.firstChild.remove();
   if (atEnd) el.scrollTop = el.scrollHeight;
 }
-function dialog(title, text, { confirm = false, okText = "OK", danger = false } = {}) {
+// `input` (a string) adds a text field; OK then resolves to its value instead of true.
+function dialog(title, text, { confirm = false, okText = "OK", danger = false, input } = {}) {
   return new Promise((resolve) => {
-    const d = $("msgDlg");
+    const d = $("msgDlg"), inp = $("msgInput"), ask = input !== undefined;
     $("msgTitle").textContent = title;
     $("msgText").textContent = text;
     $("msgCancel").hidden = !confirm;
     $("msgOk").textContent = okText;
     $("msgOk").className = "btn " + (danger ? "danger" : "accent");
-    const done = (v) => { d.close(); resolve(v); };
+    inp.hidden = !ask;
+    inp.value = ask ? input : "";
+    const done = (v) => { d.close(); resolve(v && ask ? inp.value : v); };
     $("msgOk").onclick = () => done(true);
     $("msgCancel").onclick = () => done(false);
+    inp.onkeydown = (e) => { if (e.key === "Enter") done(true); };
     d.oncancel = (e) => { e.preventDefault(); done(false); };
     d.showModal();
-    $("msgOk").focus();
+    (ask ? inp : $("msgOk")).focus();
   });
 }
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const showError = (msg) => { log(msg, "err"); return dialog("Error", msg); };
 const confirmBox = (title, text, opts) => dialog(title, text, { confirm: true, ...opts });
 
@@ -648,7 +698,7 @@ const setProgress = (bar, pct) => { $(bar).firstElementChild.style.width = Math.
 function updateFlashHint() {
   let t;
   if (!S.online) t = "Connect the programmer first.";
-  else if (S.info.img !== "1") t = "No firmware on the programmer yet — upload one first (step 3).";
+  else if (S.info.img !== "1") t = noFirmwareText();
   else if ((S.saved || {}).mode === "auto") t = "Auto-detect is on: place a board on the fixture and it is flashed automatically.";
   else t = "Press FLASH or the button on the programmer.";
   $("flashHint").textContent = t;
@@ -657,6 +707,7 @@ function updateFlashHint() {
 function updateEnabled() {
   const on = S.online && !S.deviceBusy;
   document.querySelectorAll(".conn-only").forEach((w) => { w.disabled = !on; });
+  if (!usedSlots()) $("delAllBtn").disabled = true;
   updateUploadButton();
   updateSettingsState();
 }
@@ -691,8 +742,66 @@ async function readDevice(withChips = false) {
     chips = parseChips(await request("CHIPS"));
     S.chipsFresh = true;
   }
+  S.list = await request("LIST").then(parseList, () => null);  // null: firmware without slots
   return [info, chips];
 }
+const usedSlots = () => (S.list ? S.list.used : +S.info.slots || 0);
+const noFirmwareText = () => (usedSlots()
+  ? "No firmware selected — tap one under Stored firmware."
+  : "No firmware on the programmer yet — upload one first (step 3).");
+
+// Stored-firmware card, upload target choices and the family lock, from S.list.
+function renderSlots() {
+  const L = S.list, dis = S.online && !S.deviceBusy ? "" : " disabled";
+  const fam = document.querySelector(".family");
+  fam.classList.toggle("locked", usedSlots() > 0);
+  $("famNote").textContent = usedSlots()
+    ? `Holds ${usedSlots()} ${FAMILIES[S.family].name} firmware(s) — delete them all (Stored firmware → Delete all) to switch family.`
+    : "Switches the programmer immediately. Only possible while no firmware is stored.";
+  if (!L) { $("slotUse").textContent = "–"; $("slots").replaceChildren(); return; }
+  $("slotUse").textContent = `${L.used}/${L.max}`;
+  $("slotFree").textContent = `${fmtInt(L.free)} bytes free on the programmer`;
+  let html = "";
+  const up = $("upSlot"), want = up.value, opts = [new Option("New / replace same name", "")];
+  for (let n = 1; n <= L.max; n++) {
+    const s = L.slots[n];
+    opts.push(new Option(`Replace slot ${n}: ${s ? s.name : "(empty)"}`, n));
+    if (!s) { html += `<div class="slot empty"><span class="sn">${n}</span><span>empty</span></div>`; continue; }
+    const t = s.pass + s.fail, y = t ? ` (${Math.round((100 * s.pass) / t)}%)` : "";
+    html += `<div class="slot${n === L.sel ? " sel" : ""}" data-n="${n}"><span class="sn">${n}</span>` +
+      `<div class="si"><b>${esc(s.name)}</b>${n === L.sel ? ' <span class="step">SELECTED</span>' : ""}` +
+      `<div class="muted">${fmtInt(s.size)} B · CRC ${esc(s.crc)} · ✓ ${s.pass} ✕ ${s.fail}${y}</div></div>` +
+      `<span><button class="link conn-only" data-a="ren"${dis}>Rename</button>` +
+      `<button class="link conn-only" data-a="cnt"${dis}>Reset counts</button>` +
+      `<button class="link conn-only" data-a="del"${dis}>Delete</button></span></div>`;
+  }
+  $("slots").innerHTML = html;
+  up.replaceChildren(...opts);
+  up.value = [...up.options].some((o) => o.value === want) ? want : "";
+  $("delAllBtn").disabled = !!dis || !L.used;
+  updateUploadTarget();
+}
+
+// Where the upload goes: the chosen slot, else the slot holding the same name, else the first free one.
+function uploadTarget() {
+  const L = S.list, v = +$("upSlot").value;
+  if (!L) return { n: v || 0 };
+  if (v) return { n: v, old: L.slots[v] };
+  if (S.image) {
+    const nm = uploadName(S.image.name), same = L.slots.find((s) => s && s.name === nm);
+    if (same) return { n: same.n, old: same, same: true };
+  }
+  for (let n = 1; n <= L.max; n++) if (!L.slots[n]) return { n };
+  return { n: 0 };
+}
+const uploadName = (name) => name.replace(/[\s:]+/g, "_").slice(0, 47);  // the programmer keeps 47 characters
+function updateUploadTarget() {
+  const t = uploadTarget(), el = $("upWhere");
+  if (!S.list || !S.image) el.textContent = "";
+  else if (!t.n) el.textContent = "⚠ All slots are used — delete one or pick a slot to replace";
+  else el.textContent = t.old ? `→ replaces slot ${t.n}${t.same ? " (same name)" : ""}` : `→ goes to slot ${t.n} (empty)`;
+}
+$("upSlot").addEventListener("change", updateUploadTarget);
 
 async function refreshDevice() {
   await runBg("Refresh", async () => applyDeviceInfo(...(await readDevice(true))), true);
@@ -730,23 +839,29 @@ function applyDeviceInfo(info, chips, quiet = false) {
 
   if (info.img === "1") {
     const name = info.name || "-", size = fmtInt(info.size || 0);
+    $("devSlot").textContent = `Selected firmware${+info.slot ? ` · slot ${info.slot}` : ""}`;
     $("devName").textContent = name !== "-" ? name : "(unnamed image)";
     if (S.family === "fortior") {
       $("devDetail").textContent = `${size} bytes   ·   options ${info.opt}   ·   chip CRC ${info.chipcrc}   ·   fw ${info.fw}`;
       if (!quiet || prevCrc !== info.crc || prevImg !== info.img)
-        log(`Programmer holds ${name} (${size} bytes, options ${info.opt}, chip CRC ${info.chipcrc})`);
+        log(`Selected firmware${+info.slot ? ` (slot ${info.slot})` : ""}: ${name} (${size} bytes, options ${info.opt}, chip CRC ${info.chipcrc})`);
     } else if (S.family === "renesas") {
       const cf = +info.cf || 0, df = +info.df || 0;
       const what = `Code flash ${fmtInt(cf)} B` + (df ? ` + data flash ${fmtInt(df)} B` : "");
       $("devDetail").textContent = `${what}   ·   CRC ${info.crc}   ·   fw ${info.fw}`;
       if (!quiet || prevCrc !== info.crc || prevImg !== info.img)
-        log(`Programmer holds ${name} (${what}, CRC ${info.crc})`);
+        log(`Selected firmware${+info.slot ? ` (slot ${info.slot})` : ""}: ${name} (${what}, CRC ${info.crc})`);
     } else {
       $("devDetail").textContent = `${size} bytes @ ${info.base}   ·   CRC ${info.crc}   ·   for ${info.target}   ·   fw ${info.fw}`;
       if (!quiet || prevCrc !== info.crc || prevImg !== info.img)
-        log(`Programmer holds ${name} (${size} bytes, CRC ${info.crc}, for ${info.target})`);
+        log(`Selected firmware${+info.slot ? ` (slot ${info.slot})` : ""}: ${name} (${size} bytes, CRC ${info.crc}, for ${info.target})`);
     }
+  } else if (+info.slots) {
+    $("devSlot").textContent = "Selected firmware";
+    $("devName").textContent = "No firmware selected";
+    $("devDetail").textContent = `${info.slots} ${FAMILIES[S.family].name} firmware(s) stored. Tap one under Stored firmware to flash it.`;
   } else {
+    $("devSlot").textContent = "Selected firmware";
     $("devName").textContent = "No firmware stored";
     $("devDetail").textContent = `No ${FAMILIES[S.family].name} firmware yet. Load ${FAMILIES[S.family].fileShort} below and upload it to the programmer.`;
   }
@@ -763,16 +878,26 @@ function applyDeviceInfo(info, chips, quiet = false) {
     S.saved = st;
     if (!dirty) showSettings(st);  // don't throw away edits the user has not saved yet
   }
-  setCounts(+info.pass || 0, +info.fail || 0);
+  setCounts(+info.pass || 0, +info.fail || 0, info.spass === undefined ? undefined : +info.slot || 0, +info.spass || 0, +info.sfail || 0);
+  renderSlots();
   updateMatch();
   updateEnabled();
 }
 
-function setCounts(p, f) {
+// Tiles = the selected firmware's counts (when the programmer reports them), the line above = totals.
+// `slot` undefined = older firmware / 2-number COUNT: totals only.
+function setCounts(tp, tf, slot, sp, sf) {
+  const sel = slot > 0, p = sel ? sp : tp, f = sel ? sf : tf;
   $("nPass").textContent = p;
   $("nFail").textContent = f;
   $("nTotal").textContent = p + f;
   $("nYield").textContent = p + f ? Math.round((100 * p) / (p + f)) + "%" : "–";
+  $("cntWhat").textContent = sel ? `· selected firmware (slot ${slot})` : slot === undefined ? "" : "· all firmwares";
+  $("cntTot").textContent = sel ? `All firmwares: ${fmtInt(tp)} pass · ${fmtInt(tf)} fail · ${fmtInt(tp + tf)} total` : "";
+  if (sel && S.list && S.list.slots[slot]) {  // keep the stored-firmware list in step
+    const s = S.list.slots[slot];
+    if (s.pass !== sp || s.fail !== sf) { s.pass = sp; s.fail = sf; renderSlots(); }
+  }
 }
 
 function storedCrc() { return S.info.img === "1" ? parseInt(S.info.crc, 16) >>> 0 : null; }
@@ -791,8 +916,14 @@ function updateMatch() {
   if (!S.online || !S.image || stored === null) { m.textContent = ""; m.className = "match"; }
   else if (sameData() && sameOpt()) { m.textContent = `✓  Same as ${what} selected below`; m.className = "match same"; }
   else if (sameData()) { m.textContent = "⚠  Same file, but different option bytes — press Apply options"; m.className = "match diff"; }
-  else { m.textContent = "⚠  Different from the file selected below — upload to replace it"; m.className = "match diff"; }
+  else {
+    const other = S.list && S.list.slots.find((s) => s && parseInt(s.crc, 16) >>> 0 === S.image.crc);
+    m.textContent = other ? `⚠  The file selected below is stored in slot ${other.n} — tap it under Stored firmware to select it`
+                          : "⚠  Different from the file selected below — upload to store it";
+    m.className = "match diff";
+  }
   updateUploadButton();
+  updateUploadTarget();
 }
 
 function updateUploadButton() {
@@ -896,7 +1027,7 @@ function uploadXhr(url, form) {
   });
 }
 
-$("uploadBtn").onclick = () => {
+$("uploadBtn").onclick = async () => {
   if (!S.image) { dialog("No file", "Select a firmware file first."); return; }
   const { name, base, data, crc } = S.image;
   let fields, extra = "";
@@ -925,17 +1056,37 @@ $("uploadBtn").onclick = () => {
     store.set("target", target);
     fields = `${hex8(base)} ${target}`;
   }
+  const tgt = uploadTarget(), slotArg = $("upSlot").value;
+  if (S.list && !tgt.n) {
+    dialog("All slots are used", `All ${S.list.max} firmware slots are used.\nDelete a stored firmware, or choose "Replace slot n" under Store in.`);
+    return;
+  }
+  if (slotArg && tgt.old && !(await confirmBox("Replace firmware",
+      `Slot ${tgt.n} holds ${tgt.old.name}.\nReplace it with ${name}? Its counters are kept only if the image is identical.`,
+      { okText: "Replace", danger: true }))) return;
   runBg("Upload", async () => {
-    const safe = name.replace(/\s+/g, "_").slice(0, 40);
+    const safe = uploadName(name);
     const q = new URLSearchParams({ size: data.length, crc: hex8(crc), fields, name: safe });
+    if (slotArg) q.set("slot", slotArg);
     const form = new FormData();
     form.append("file", new Blob([data], { type: "application/octet-stream" }), safe);
     const t0 = performance.now();
     setProgress("upBar", 0);
-    const info = parseReply("UPLOAD", await uploadXhr("/api/upload?" + q, form));
+    let reply;
+    try { reply = parseReply("UPLOAD", await uploadXhr("/api/upload?" + q, form)); }
+    catch (e) {
+      setProgress("upBar", 0);
+      if (/slots are used/.test(e.message))
+        throw new Error("all firmware slots on the programmer are used. Delete a stored firmware, or choose \"Replace slot n\" under Store in.");
+      throw e;
+    }
     setProgress("upBar", 100);
-    log(`Uploaded ${safe}: ${fmtInt(data.length)} bytes in ${((performance.now() - t0) / 1000).toFixed(1)}s, CRC ${hex8(crc)} verified${extra}`, "ok");
-    applyDeviceInfo(parseKv(info), S.chips);
+    const info = parseKv(reply);
+    log(`Uploaded ${safe}: ${fmtInt(data.length)} bytes in ${((performance.now() - t0) / 1000).toFixed(1)}s, CRC ${hex8(crc)} verified${extra}` +
+        (+info.slot ? ` — stored in slot ${info.slot} and selected` : ""), "ok");
+    if (+info.slot) setBanner("Firmware stored", `${safe} is in slot ${info.slot} and selected for flashing.`, "ok");
+    $("upSlot").value = "";
+    applyDeviceInfo(...(await readDevice()));
   });
 };
 
@@ -999,7 +1150,7 @@ $("saveBtn").onclick = () => {
 $("refreshBtn").onclick = () => refreshDevice();
 $("flashBtn").onclick = () => {
   if (S.deviceBusy) return;
-  if (S.online && S.info.img !== "1") { dialog("No firmware", "The programmer has no firmware yet. Upload one first."); return; }
+  if (S.online && S.info.img !== "1") { dialog("No firmware", noFirmwareText()); return; }
   runBg("Flash", () => request("FLASH"));
 };
 $("detectBtn").onclick = () => runBg("Detect", async () => {
@@ -1038,9 +1189,45 @@ $("unlockBtn").onclick = async () => {
   runBg("Unlock", async () => { log(`Unlock: ${await request("UNLOCK", 25000)}`, "ok"); });
 };
 $("resetCntBtn").onclick = async () => {
-  if (await confirmBox("Reset counters", "Reset PASS / FAIL counters on the programmer?", { okText: "Reset" }))
-    runBg("Reset counters", () => request("RESETCNT"));
+  if (await confirmBox("Reset counters", "Reset the PASS / FAIL counters of every stored firmware and the totals?", { okText: "Reset all" }))
+    runBg("Reset counters", async () => { await request("RESETCNT"); applyDeviceInfo(...(await readDevice()), true); });
 };
+
+// ------------------------------------------------------------------ stored firmware slots
+// Run a slot command, then re-read LIST + INFO.
+const slotCmd = (title, cmd, msg) => runBg(title, async () => {
+  await request(cmd);
+  if (msg) log(msg, "ok");
+  applyDeviceInfo(...(await readDevice()), true);
+});
+$("slotsRefresh").onclick = () => refreshDevice();
+$("slots").onclick = async (e) => {
+  const row = e.target.closest(".slot[data-n]");
+  if (!row || !S.list || S.deviceBusy) return;
+  const n = +row.dataset.n, s = S.list.slots[n], a = (e.target.closest("button") || {}).dataset;
+  if (!s) return;
+  const act = a && a.a;
+  if (!act) {
+    if (n !== S.list.sel) slotCmd("Select", `SELECT ${n}`, `Selected slot ${n}: ${s.name}`);
+  } else if (act === "ren") {
+    const v = await dialog("Rename firmware", `New name for slot ${n} (spaces become _):`, { confirm: true, okText: "Rename", input: s.name });
+    const nm = v === false ? "" : v.trim().replace(/[\s:]+/g, "_").slice(0, 47);
+    if (nm && nm !== s.name) slotCmd("Rename", `RENAME ${n} ${nm}`, `Slot ${n} renamed to ${nm}`);
+  } else if (act === "cnt") {
+    if (await confirmBox("Reset counts", `Reset the PASS / FAIL counters of slot ${n} (${s.name})?`, { okText: "Reset" }))
+      slotCmd("Reset counts", `RESETCNT ${n}`, `Slot ${n} counters reset`);
+  } else if (act === "del") {
+    if (await confirmBox("Delete firmware", `Delete ${s.name} from slot ${n}?` + (n === S.list.sel ? "\nIt is the selected firmware." : ""),
+                         { okText: "Delete", danger: true }))
+      slotCmd("Delete", `DELETE ${n}`, `Slot ${n} deleted (${s.name})`);
+  }
+};
+async function deleteAll() {
+  const n = usedSlots();
+  return n && confirmBox("Delete all firmware", `Delete all ${n} stored ${FAMILIES[S.family].name} firmware(s) from the programmer?`,
+                         { okText: "Delete all", danger: true });
+}
+$("delAllBtn").onclick = async () => { if (await deleteAll()) slotCmd("Delete all", "DELETE all", "All stored firmware deleted"); };
 
 $("csvBtn").onclick = () => {
   if (!S.results.length) { dialog("No results yet", "Results are collected while this page is open."); return; }
@@ -1174,7 +1361,11 @@ function onDeviceLine(line) {
   if (!line.startsWith("@EVT")) return;
   const p = line.split(" ");
   const ev = p[1] || "";
-  if (ev === "COUNT") setCounts(+p[2], +p[3]);
+  if (ev === "COUNT") setCounts(+p[2], +p[3], p.length > 6 ? +p[4] : undefined, +p[5], +p[6]);
+  else if (ev === "SLOTS") {  // library or selection changed (maybe from the PC app): re-read LIST + INFO
+    lastInfoPoll = 0;  // if a refresh can't run right now, the next poll does it
+    refreshDevice();
+  }
   else if (ev === "STATE") {
     if (p[2] === "idle") { setDeviceBusy(false); return; }
     setDeviceBusy(true);
@@ -1194,6 +1385,12 @@ function onDeviceLine(line) {
     }
   } else if (ev === "RESULT") onResult(line);
   else if (ev === "BOOT") { log("Programmer restarted", "dim"); refreshDevice(); }
+  else if (ev === "MODE") {  // switched with SW2 on the programmer
+    log(`Programmer switched to ${p[2] === "auto" ? "auto-detect" : "button press"} (SW2)`, "dim");
+    if (S.saved) S.saved.mode = p[2];
+    document.querySelectorAll("input[name=mode]").forEach((r) => { r.checked = r.value === p[2]; });
+    updateSettingsState();
+  }
   else if (ev === "FAMILY") {
     // Possibly switched by another client: follow it, then re-read the image / settings of that family.
     if (FAMILIES[p[2]] && p[2] !== S.family) setFamily(p[2]);
@@ -1205,13 +1402,25 @@ function onDeviceLine(line) {
 // Family selector: switches the programmer right away (not via "Save to programmer").
 document.querySelectorAll("input[name=family]").forEach((r) => r.addEventListener("change", async () => {
   const fam = r.value;
+  let refused = "";
+  const sw = async () => {
+    await request(`SET family ${fam}`);
+    applyDeviceInfo(...(await readDevice(true)));
+    log(`Programmer switched to ${FAMILIES[fam].name}`, "ok");
+  };
   if (fam !== S.family && !S.deviceBusy)
     await runBg("Switch family", async () => {
-      await request(`SET family ${fam}`);
-      applyDeviceInfo(...(await readDevice(true)));
-      log(`Programmer switched to ${FAMILIES[fam].name}`, "ok");
+      try { await sw(); }
+      catch (e) { if (!/delete them first/.test(e.message)) throw e; refused = e.message; }
     });
   syncFamilyRadios();  // reflect the programmer's family, also when the switch failed
+  if (!refused) return;
+  log(`Switch family: ${refused}`, "err");
+  const n = usedSlots() || "the";
+  if (await confirmBox("Cannot switch family",
+      `The programmer stores ${n} ${FAMILIES[S.family].name} firmware(s). All of them must be deleted before switching to ${FAMILIES[fam].name}.\n\n` +
+      "Delete all stored firmware and switch now?", { okText: "Delete all and switch", danger: true }))
+    runBg("Switch family", async () => { await request("DELETE all"); log("All stored firmware deleted", "ok"); await sw(); });
 }));
 
 let failures = 0, lastInfoPoll = 0;

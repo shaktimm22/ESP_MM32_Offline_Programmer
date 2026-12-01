@@ -54,7 +54,7 @@ Keil does not put these in the `.hex`; the emulator adds them. The firmware also
 |---|---|
 | `INFO` image fields | `opt= chipcrc=` (the CRC the chip must report) |
 | `BEGIN <size> <crc32> <opt> <name>` | start an upload (`opt` = 8 hex digits) |
-| `OPT <8 hex>` | change the option bytes of the stored image; replies with the `INFO` string |
+| `OPT <8 hex>` | change the option bytes of the selected firmware; replies with the `INFO` string |
 | `DETECT` | `chip= id= speed=` |
 | `RESET` | reset pulse, then let the firmware run |
 | `FICE <ops>` | raw FICE access for experiments (see below) |

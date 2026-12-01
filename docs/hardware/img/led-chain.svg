@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="330" viewBox="0 0 980 330">
+<title>MultiFlasher: WS2812B status LED chain and slot numbers</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#495057"/></marker></defs>
+<rect width="980" height="330" fill="#ffffff"/>
+<text x="490" y="30" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" fill="#212529" text-anchor="middle" font-weight="bold">Status LEDs: WS2812B chain (U1 … U8) and firmware slot numbers</text>
+<text x="490" y="50" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#6c757d" text-anchor="middle" font-weight="normal">Arranged as in the schematic. LED n is also firmware slot n (white marker when ready).</text>
+<text x="40" y="116" font-family="Consolas, Menlo, monospace" font-size="13" fill="#1971c2" text-anchor="start" font-weight="bold">GPIO14</text>
+<text x="40" y="132" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#6c757d" text-anchor="start" font-weight="normal">(LED net)</text>
+<line x1="110" y1="120" x2="150" y2="120" stroke="#1971c2" stroke-width="2"/>
+<rect x="150" y="112" width="40" height="16" rx="2" fill="#ffffff" stroke="#1971c2" stroke-width="1.5"/>
+<text x="170" y="146" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#6c757d" text-anchor="middle" font-weight="normal">R4 100R</text>
+<line x1="190" y1="120" x2="228" y2="120" stroke="#1971c2" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="228" y="94" width="64" height="52" rx="6" fill="#fffbe6" stroke="#b08900" stroke-width="1.5"/>
+<circle cx="260" cy="118" r="13" fill="#ffffff" stroke="#b08900" stroke-width="1.2"/>
+<text x="260" y="123" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#212529" text-anchor="middle" font-weight="bold">1</text>
+<text x="260" y="162" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">U1 · LED 1 · slot 1</text>
+<text x="232" y="106" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#6c757d" text-anchor="start" font-weight="normal">DIN</text>
+<text x="288" y="106" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#6c757d" text-anchor="end" font-weight="normal">DOUT</text>
+<rect x="388" y="94" width="64" height="52" rx="6" fill="#fffbe6" stroke="#b08900" stroke-width="1.5"/>
+<circle cx="420" cy="118" r="13" fill="#ffffff" stroke="#b08900" stroke-width="1.2"/>
+<text x="420" y="123" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#212529" text-anchor="middle" font-weight="bold">2</text>
+<text x="420" y="162" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">U2 · LED 2 · slot 2</text>
+<text x="392" y="106" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#6c757d" text-anchor="start" font-weight="normal">DIN</text>
+<text x="448" y="106" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#6c757d" text-anchor="end" font-weight="normal">DOUT</text>
+<rect x="548" y="94" width="64" height="52" rx="6" fill="#fffbe6" stroke="#b08900" stroke-width="1.5"/>
+<circle cx="580" cy="118" r="13" fill="#ffffff" stroke="#b08900" stroke-width="1.2"/>
+<text x="580" y="123" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#212529" text-anchor="middle" font-weight="bold">3</text>
+<text x="580" y="162" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">U3 · LED 3 · slot 3</text>
+<text x="552" y="106" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#6c757d" text-anchor="start" font-weight="normal">DIN</text>
+<text x="608" y="106" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#6c757d" text-anchor="end" font-weight="normal">DOUT</text>
+<rect x="708" y="94" width="64" height="52" rx="6" fill="#fffbe6" stroke="#b08900" stroke-width="1.5"/>
+<circle cx="740" cy="118" r="13" fill="#ffffff" stroke="#b08900" stroke-width="1.2"/>
+<text x="740" y="123" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#212529" text-anchor="middle" font-weight="bold">4</text>
+<text x="740" y="162" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">U4 · LED 4 · slot 4</text>
+<text x="712" y="106" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#6c757d" text-anchor="start" font-weight="normal">DIN</text>
+<text x="768" y="106" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#6c757d" text-anchor="end" font-weight="normal">DOUT</text>
+<line x1="292" y1="120" x2="386" y2="120" stroke="#1971c2" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="452" y1="120" x2="546" y2="120" stroke="#1971c2" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="612" y1="120" x2="706" y2="120" stroke="#1971c2" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="308" y="204" width="64" height="52" rx="6" fill="#fffbe6" stroke="#b08900" stroke-width="1.5"/>
+<circle cx="340" cy="228" r="13" fill="#ffffff" stroke="#b08900" stroke-width="1.2"/>
+<text x="340" y="233" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#212529" text-anchor="middle" font-weight="bold">7</text>
+<text x="340" y="272" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">U6 · LED 7 · slot 7</text>
+<text x="312" y="216" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#6c757d" text-anchor="start" font-weight="normal">DIN</text>
+<text x="368" y="216" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#6c757d" text-anchor="end" font-weight="normal">DOUT</text>
+<rect x="468" y="204" width="64" height="52" rx="6" fill="#fffbe6" stroke="#b08900" stroke-width="1.5"/>
+<circle cx="500" cy="228" r="13" fill="#ffffff" stroke="#b08900" stroke-width="1.2"/>
+<text x="500" y="233" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#212529" text-anchor="middle" font-weight="bold">6</text>
+<text x="500" y="272" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">U7 · LED 6 · slot 6</text>
+<text x="472" y="216" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#6c757d" text-anchor="start" font-weight="normal">DIN</text>
+<text x="528" y="216" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#6c757d" text-anchor="end" font-weight="normal">DOUT</text>
+<rect x="628" y="204" width="64" height="52" rx="6" fill="#fffbe6" stroke="#b08900" stroke-width="1.5"/>
+<circle cx="660" cy="228" r="13" fill="#ffffff" stroke="#b08900" stroke-width="1.2"/>
+<text x="660" y="233" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#212529" text-anchor="middle" font-weight="bold">5</text>
+<text x="660" y="272" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6c757d" text-anchor="middle" font-weight="normal">U8 · LED 5 · slot 5</text>
+<text x="632" y="216" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#6c757d" text-anchor="start" font-weight="normal">DIN</text>
+<text x="688" y="216" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#6c757d" text-anchor="end" font-weight="normal">DOUT</text>
+<path d="M772,120 L860,120 L860,230 L694,230" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="628" y1="230" x2="534" y2="230" stroke="#1971c2" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="468" y1="230" x2="374" y2="230" stroke="#1971c2" stroke-width="2" marker-end="url(#arr)"/>
+<text x="40" y="300" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#6c757d" text-anchor="start" font-weight="normal">Supply: VDD of every LED = V_BAT through R9 1R (C1 1µF). Firmware: PIN_NEOPIXEL 14, NEOPIXEL_COUNT 7, brightness 60/255 (battery).</text>
+</svg>

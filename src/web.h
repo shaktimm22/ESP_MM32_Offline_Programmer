@@ -3,7 +3,7 @@
 // The browser talks the same line protocol as the UART (see README.md):
 //   POST /api/cmd     c=<command line>   -> "@OK <CMD> ..." / "@ERR <CMD> ..."
 //   GET  /api/events  ?since=<seq>       -> "<seq> <busy>\n" then the "@EVT ..." lines after <seq>
-//   POST /api/upload  ?size&crc&fields&name, multipart file -> the END reply
+//   POST /api/upload  ?size&crc&fields&name[&slot], multipart file -> the END reply
 //                     (fields = the family part of BEGIN: "<base> <target>", "<option bytes>" or "<cf> <df>")
 #include <Arduino.h>
 

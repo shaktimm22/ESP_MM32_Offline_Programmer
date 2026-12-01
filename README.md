@@ -1,6 +1,6 @@
 # Offline Programmer (ESP8266)
 
-A standalone production programmer built on an ESP8266 (NodeMCU). One firmware programs three chip families, and you choose which one from the PC or web UI:
+A standalone production programmer built on an ESP8266 (the MultiFlasher PCB). One firmware programs three chip families, and you choose which one from the PC or web UI:
 
 | Family | Chips | Interface | Details |
 |---|---|---|---|
@@ -8,7 +8,7 @@ A standalone production programmer built on an ESP8266 (NodeMCU). One firmware p
 | **Fortior** | Fortior FU68xx 8051 BLDC MCUs, 16 KB flash: FU6832, FU6862 … | FICE (reverse-engineered) | [docs/fortior/README.md](docs/fortior/README.md) |
 | **Renesas** | Renesas RA2E1 Cortex-M23: R7FA2E1A9 / A7 / A5 (128 / 64 / 32 KB) | SWD (bit-banged), + RES | [docs/renesas/README.md](docs/renesas/README.md) |
 
-- The firmware image lives in the ESP8266's flash (LittleFS), so no PC or Keil is needed while programming. Each family has its own stored image, so switching families does not require uploading again.
+- Up to **7 firmware images** are stored in the ESP8266's flash (LittleFS), so no PC or Keil is needed while programming. All of them are for the active chip family. Pick the one to program from the PC or the phone; the choice survives power-off (see [Stored firmware](#stored-firmware-library)).
 - Programming starts on a **button press** or **automatically when a target is connected**.
 - A Python UI (USB) or the built-in web page (Wi-Fi) selects the family, uploads the `.hex` / `.srec`, changes the settings and shows **PASS / FAIL / TOTAL**.
 
@@ -19,22 +19,47 @@ A standalone production programmer built on an ESP8266 (NodeMCU). One firmware p
 
 ## 1. Hardware
 
-All families use the same two target lines, so one fixture connector serves them all. Renesas can also use RES on D7:
+The firmware is for the **MultiFlasher PCB** ([schematic](docs/hardware/Schematic_MultiFlasher_2026-12-01.pdf), [pinouts and wiring diagrams](docs/hardware/README.md)): an ESP-12 module, 7 WS2812B status LEDs, two buttons, a TP4056 Li-ion charger and the target header.
 
-| ESP8266 (NodeMCU) | GPIO | MM32 | Fortior FU68xx | Renesas RA2E1 |
+All families use the same two target lines, so one fixture connector serves them all. Renesas can also use NRST:
+
+| Header pin (prg / H2) | ESP-12 GPIO | MM32 | Fortior FU68xx | Renesas RA2E1 |
 |---|---|---|---|---|
-| D5 | 14 | **SWCLK** (F0010/F0020: PA15) | **FICEK** (RSTN pin) | **SWCLK** (P300) |
-| D6 | 12 | **SWDIO** (F0010/F0020: PA14) | **FICED** (P1.2) | **SWDIO** (P108) |
-| D7 | 13 | – | – | **RES** (optional, recommended; open drain) |
+| CLK | 5 | **SWCLK** (F0010/F0020: PA15) | **FICEK** (RSTN pin) | **SWCLK** (P300) |
+| DATA | 4 | **SWDIO** (F0010/F0020: PA14) | **FICED** (P1.2) | **SWDIO** (P108) |
+| NRST | 2 | – | – | **RES** (optional, recommended; open drain) |
 | GND | – | **GND** (required) | **GND** (required, close to the FICE pins) | **VSS** (required) |
-| 3V3 | – | VDD, only if the programmer powers the target | – (the FU68xx needs 5 V VDD5 to program) | VCC, only if the programmer powers the target |
-| D3 | 0 | Start button. This is the onboard **FLASH** button; an external button goes from D3 to GND | | |
-| D1 | 5 | Green PASS LED (with 330 Ω to GND) | | |
-| D2 | 4 | Red FAIL LED (with 330 Ω to GND) | | |
-| D4 | 2 | Onboard blue LED = BUSY (blinks while programming) | | |
-| D8 | 15 | Buzzer through an NPN transistor (optional) | | |
+| VDD | – | VDD, only if the programmer powers the target (J3 picks V_BAT through D1, or 3V3) | – (the FU68xx needs 5 V VDD5 to program) | VCC, only if the programmer powers the target |
 
-To change the pins, edit [src/pins.h](src/pins.h), or override them with `-D PIN_xxx=` in `platformio.ini`. Set `PIN_BUZZER` (or `PIN_NRST`, the Renesas RES line) to `-1` to disable it.
+On the board:
+
+| Part | GPIO | Use |
+|---|---|---|
+| SW1 (KEY1) | 12 | **Start flashing** (button mode, or flash now in auto mode) |
+| SW2 (KEY2) | 13 | **Switch start mode** between *button press* and *auto-detect board*. Saved, and the PC / web UI follow it (`@EVT MODE`) |
+| U1–U4, U8, U7, U6 | 14 | 7 × WS2812B status LEDs, in that chain order (see below) |
+| J1 / H1 | 0, 1, 3 | IO0, TX, RX: serial link to the PC and ESP8266 programming (see section 2) |
+
+Status LEDs (LED 1 = U1, then round the board: U2, U3, U4, U8, U7, U6 = LED 7):
+
+| Pattern | Meaning |
+|---|---|
+| Rainbow sweep | Starting up |
+| Blue, breathing, one LED steady white | Ready, button mode: press SW1. The white LED is the selected firmware slot |
+| One cyan dot running round, one LED white | Ready, auto mode: waiting for a board. The white LED is the selected slot |
+| Only one LED white (1.5 s) | A firmware slot was selected from the PC or web UI |
+| Amber, blinking | No firmware stored or selected |
+| Yellow | Board detected (auto mode), flashing starts after the settle time |
+| Bar filling up | Flashing. White = connect, orange = erase, blue = program, purple = verify, magenta = read-protect |
+| White bar | Firmware image being uploaded from the PC or web UI |
+| Green | **PASS**. Stays until the next flash, or until the board is removed in auto mode |
+| Red, 3 blinks then steady | **FAIL** |
+| Blue / cyan flash | SW2 switched to button / auto mode |
+| Magenta | Filesystem error: the programmer needs to be re-flashed |
+
+The LEDs run from the battery, so they are dimmed. Change the brightness with `-D NEOPIXEL_BRIGHTNESS=<0..255>` (default 60) and the patterns in [src/indicator.cpp](src/indicator.cpp).
+
+To change the pins, edit [src/pins.h](src/pins.h), or override them with `-D PIN_xxx=` in `platformio.ini`. Set a pin to `-1` when it is not fitted, for example `PIN_NRST` (the Renesas RES line).
 
 **Voltage:** the ESP8266 pins are 3.3 V only.
 - **MM32** parts run from 2.0 V to 5.5 V. A 5 V board needs either power from the programmer's 3.3 V while programming, or a level shifter.
@@ -49,11 +74,13 @@ Keep the wires short (under 15 cm) and run a GND wire next to them. With long po
 This is a PlatformIO project (VS Code → PlatformIO → *Upload*), or from the command line:
 
 ```
-pio run -t upload
+pio run -e esp8266 -t upload
 ```
 
+The MultiFlasher PCB has no USB-serial chip (its USB-C socket only charges the battery). Connect a 3.3 V USB-serial adapter to J1 (3V3, GND, IO0, TX, RX) or H1. To load the ESP8266 firmware, hold IO0 low (to GND) while the board powers up or resets, then upload. The PC UI uses the same adapter at 460800 baud; the web UI needs no cable.
+
 - The filesystem is formatted automatically on first boot.
-- Upgrading from the 1.x single-family firmware keeps the stored image and selects its family.
+- Upgrading from firmware 1.x or 2.x keeps the active family's stored image as slot 1. The images stored for the other families are removed (the library holds one family), so upload them again if you switch.
 - The ESP8266 runs at 160 MHz for exact bit timing.
 
 ## 3. PC application
@@ -72,13 +99,13 @@ python tools/flasher_ui.py      (or double-click tools/run_ui.bat)
    - **MM32:** *For chip* (see [docs/mm32](docs/mm32/README.md)).
    - **Fortior:** *LVR / Watchdog / option bytes* (see [docs/fortior](docs/fortior/README.md)).
    - **Renesas:** none; the code flash / data flash layout comes from the file (see [docs/renesas](docs/renesas/README.md)).
-5. Press **Upload to programmer**. The image is CRC-checked and stored on the ESP8266, and it survives power-off.
+5. Press **Upload to programmer**. The image is CRC-checked and stored in a free slot of the programmer (or the slot with the same name, or the slot chosen in **To:**), selected, and kept through power-off. Repeat for up to 7 firmwares, then pick one under **Stored firmware** (see [below](#stored-firmware-library)).
 6. Choose the **Start mode** and the other settings, then press **Save to programmer**:
    - **Button press:** press the button on the programmer to flash.
    - **Auto-detect board:** the programmer polls the target. When a board is connected, it waits *Auto-detect settle* ms and then flashes. It flashes again only after the board has been removed.
 7. Press **FLASH** (F5) or the button on the programmer. Every result is also appended to `tools/flash_log.csv`.
 
-Once the image is uploaded, the PC can be unplugged. The programmer works on any 5 V USB supply, and the counters are kept on the device.
+Once the image is uploaded, the PC can be unplugged. The programmer works from its battery or any 5 V USB supply, and the counters are kept on the device.
 
 ### Firmware catalog
 
@@ -150,6 +177,20 @@ Identify only recognises firmware that is still in the catalog. A version replac
 
 Keep the catalog out of this git repository: it holds product firmware.
 
+### Stored firmware library
+
+The programmer holds up to **7 firmware images** (slots 1–7), all for the active chip family. One slot is **selected**: that is what SW1, auto-detect and **FLASH** program. The **Stored firmware** card in the PC app and the web page lists the slots and can:
+
+- **Select** a slot (also from a phone over Wi-Fi, with no PC). The white status LED shows which slot is selected.
+- **Upload** into the first free slot. An image with the same name as a stored one replaces it. You can also pick a slot to overwrite.
+- **Rename**, **Delete**, **Delete all**, and **Reset counts** of one slot.
+
+Each slot keeps its own PASS / FAIL counts, and the totals across all slots are kept as well. Replacing a slot with a different image restarts that slot's counts.
+
+**One family at a time:** the chip family cannot be changed while firmware is stored. Delete all stored firmware first (the UIs offer to do it). When a catalog model is chosen and its image is already in a slot, the PC app selects that slot instead of uploading again.
+
+Settings (verify, run, erase, read-protect, RES pin, start mode, timing) are shared by all slots. Option bytes (Fortior) and *For chip* (MM32) belong to each image.
+
 ### Web UI (Wi-Fi)
 
 The programmer also runs its own Wi-Fi network, with the same UI in a browser. Use it from a phone or laptop, with no USB cable or Python needed.
@@ -173,22 +214,26 @@ The link is 460800 8N1 and line-based (`\n`).
 - Asynchronous events are `@EVT ...`.
 - Any line that does not start with `@` is ESP8266 boot noise and should be ignored.
 
-All commands act on the **active family** (`SET family`). The family-specific commands are listed in each family's guide.
+All commands act on the **active family** (`SET family`) and the **selected slot** (`SELECT`). The family-specific commands are listed in each family's guide.
 
 | Command | Reply data |
 |---|---|
 | `PING` | `FLASHER <ver>` |
-| `INFO` | `fw= img= size= crc= name=` + the family's image fields + `pass= fail= free=` + all settings (see `SET`) |
-| `SET family mm32\|fortior\|renesas` | switch the active family (also sends `@EVT FAMILY <name>`) |
+| `INFO` | `fw= img= size= crc= name=` + the family's image fields (all for the selected slot) + `pass= fail=` (totals) + `slots= max= spass= sfail=` (selected slot's counts) + `free=` + all settings including `slot=` |
+| `LIST` | `sel=<n> used=<k> max=7 free=<bytes> family=<name>`, then one `<n>:<size>:<crc>:<pass>:<fail>:<name>` per stored firmware |
+| `SELECT <n>` | select slot n for programming; replies with the `INFO` string |
+| `DELETE <n>\|all` | remove one or all stored firmware; replies with the `LIST` string |
+| `RENAME <n> <name>` | rename a stored firmware; replies with the `LIST` string |
+| `SET family mm32\|fortior\|renesas` | switch the active family (also sends `@EVT FAMILY <name>`). Refused while firmware is stored |
 | `SET <key> <value>` | common keys: `mode button\|auto`, `verify 0\|1`, `run 0\|1`, `settle <ms>`; family keys in the family guides |
-| `BEGIN <size> <crc32> <fields> <name>` | start an upload into the active family's slot. MM32 fields: `<base> <target\|ANY>`. Fortior fields: `<option bytes, 8 hex>`. Renesas fields: `<cf bytes> <df bytes>` |
+| `BEGIN [slot=<n>] <size> <crc32> <fields> <name>` | start an upload; replies `slot=<n>`. Without `slot=`, it replaces the slot with the same name, or takes the first free slot. MM32 fields: `<base> <target\|ANY>`. Fortior fields: `<option bytes, 8 hex>`. Renesas fields: `<cf bytes> <df bytes>` |
 | `DATA <offset> <hex>` | up to 256 bytes per line, offsets must be sequential; replies with the bytes received so far |
-| `END` | checks size and CRC32 (zlib), then commits the image; replies with the `INFO` string |
+| `END` | checks size and CRC32 (zlib), then stores the image in its slot and selects it; replies with the `INFO` string |
 | `ABORT` | discard the upload |
 | `FLASH` | replies immediately, then sends events |
 | `DETECT` / `ERASE` / `RESET` | identify, erase, or reset and run the connected target |
 | `IDENT <base> <len>...` | read-only board check: `chip= uid= crcs=<len>:<crc32>,...` (zlib CRC32 of `base..base+len`; MM32 also `protected=`, no `crcs` when read-protected). Fortior: `IDENT` → `chip= id= uid=- chipcrc=0x....` |
-| `RESETCNT` | zero the counters (shared by all families) |
+| `RESETCNT [<n>]` | zero the totals and every slot's counts, or only slot n's |
 
 Events:
 - `@EVT STATE connect|erase|program|verify|protect|idle`
@@ -196,8 +241,10 @@ Events:
 - `@EVT CHIP <name> <id>`
 - `@EVT RESULT PASS <ms> <chip> <id>`
 - `@EVT RESULT FAIL <counted 0|1> <message>`
-- `@EVT COUNT <pass> <fail>`
+- `@EVT COUNT <total pass> <total fail> <slot> <slot pass> <slot fail>`
+- `@EVT SLOTS <selected> <used> <name>`: the stored firmware or the selection changed (from any UI)
 - `@EVT TARGET present|absent`
+- `@EVT MODE button|auto`: the start mode was switched with SW2 on the programmer
 - `@EVT FAMILY mm32|fortior|renesas`
 - `@EVT BOOT FLASHER <ver> family=<name>`
 - `@EVT WIFI ssid=<name> ip=<ip> url=<url> open|secured`
@@ -208,7 +255,7 @@ HTTP API (same line protocol):
 |---|---|
 | `POST /api/cmd` `c=<command>` | runs one command, returns `@OK ...` / `@ERR ...` |
 | `GET /api/events?since=<seq>` | first line `<seq> <busy>`, then the `@EVT` lines after `<seq>` |
-| `POST /api/upload?size=&crc=&fields=&name=` | multipart file with the binary image (`fields` as in `BEGIN`); returns the `END` reply |
+| `POST /api/upload?size=&crc=&fields=&name=[&slot=]` | multipart file with the binary image (`fields` and `slot` as in `BEGIN`); returns the `END` reply |
 
 **Counting rules:**
 - **PASS:** the target was programmed (and verified, if *Verify* is on).
@@ -219,6 +266,9 @@ HTTP API (same line protocol):
 
 ```
 src/main.cpp              protocol, upload, button / auto-detect, results
+src/indicator.cpp         status LEDs (7 x WS2812B)
+src/pins.h                pin map of the MultiFlasher PCB
+docs/hardware/            schematic, pinout document and diagrams (tools/hardware_diagrams.py)
 src/family.h              interface each chip family implements
 src/family_mm32.cpp       MM32 back end      -> mm32.cpp (flash controller), swd.cpp (SWD bit-bang)
 src/family_fortior.cpp    FU68xx back end    -> fu68.cpp (command sequences), fice.cpp (FICE bit-bang)

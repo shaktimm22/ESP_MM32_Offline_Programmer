@@ -1,17 +1,20 @@
 """Firmware catalog: product model code -> firmware file + programmer settings.
 
-A catalog is a plain folder:
+A catalog is a project in a plain folder:
 
+    <folder>/catalog.json           the project: name, MCU family, chip and the settings new models get
     <folder>/catalog.csv            one row per product model (opens in Excel)
     <folder>/<family>/<file>        the firmware files, copied in when a model is added
 
-Share it by copying the folder, or as a single .zip (export_zip / import_zip).
+Share it by copying the folder, or as a single .zip (export_zip). A .zip opens as a project again
+(open_zip) or merges its models into another catalog (import_zip).
 Each row stores the CRC32 of its file, so a file that was replaced or edited by hand is refused.
 """
 
 import csv
 import datetime as dt
 import io
+import json
 import os
 import re
 import shutil
@@ -21,6 +24,7 @@ import zlib
 from dataclasses import dataclass, fields as dc_fields
 
 CATALOG_CSV = "catalog.csv"
+PROJECT_JSON = "catalog.json"
 COLUMNS = ["model", "client", "description", "family", "chip", "version", "file", "file_crc", "settings", "updated"]
 FAMILY_KEYS = ("mm32", "fortior", "renesas")
 
@@ -39,6 +43,75 @@ SETTING_VALUES = {
 
 def default_dir():
     return os.path.join(os.path.expanduser("~"), "Documents", "Firmware Catalog")
+
+
+def default_parent():
+    """Where new catalogs go unless another folder is chosen."""
+    return os.path.join(os.path.expanduser("~"), "Documents", "Firmware Catalogs")
+
+
+@dataclass
+class Project:
+    """The catalog's own settings. family "" means not set (a catalog from before projects)."""
+    name: str = ""
+    family: str = ""
+    chip: str = ""        # MM32: chip the firmware is for ("ANY" = any chip of the family)
+    settings: str = ""    # "key=value ..." that new models get
+    created: str = ""
+
+    def check(self):
+        if not self.name.strip():
+            raise ValueError("enter a catalog name")
+        if self.family:
+            if self.family not in FAMILY_KEYS:
+                raise ValueError(f"unknown chip family '{self.family}'")
+            check_settings(self.family, parse_settings(self.settings))
+
+
+def _project_from(data, fallback_name):
+    data = data if isinstance(data, dict) else {}
+    known = {f.name for f in dc_fields(Project)}
+    pr = Project(**{k: str(v) for k, v in data.items() if k in known})
+    pr.name = pr.name.strip() or fallback_name
+    return pr
+
+
+def load_project(folder):
+    """The catalog's project settings; a catalog without catalog.json is named after its folder."""
+    name = os.path.basename(os.path.normpath(folder))
+    try:
+        with open(os.path.join(folder, PROJECT_JSON), "r", encoding="utf-8") as f:
+            return _project_from(json.load(f), name)
+    except (OSError, ValueError):
+        return Project(name=name)
+
+
+def _project_text(project):
+    return json.dumps({f.name: getattr(project, f.name) for f in dc_fields(Project)}, indent=2)
+
+
+def save_project(folder, project):
+    project.check()
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, PROJECT_JSON)
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        f.write(_project_text(project))
+    os.replace(path + ".tmp", path)
+
+
+def safe_folder_name(name):
+    """A catalog name as a Windows folder name."""
+    return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name).strip(" .") or "Catalog"
+
+
+def create(folder, project):
+    """Make a new, empty catalog. The folder must not hold a catalog yet."""
+    project.check()
+    if os.path.exists(os.path.join(folder, CATALOG_CSV)):
+        raise ValueError(f"{folder} already holds a catalog")
+    project.created = project.created or dt.date.today().isoformat()
+    save(folder, [])
+    save_project(folder, project)
 
 
 def normalize(code):
@@ -146,15 +219,19 @@ def load(folder):
         return _read_rows(f)
 
 
+def _write_rows(f, models):
+    w = csv.DictWriter(f, fieldnames=COLUMNS)
+    w.writeheader()
+    for m in sorted(models, key=sort_key):
+        w.writerow({c.name: getattr(m, c.name) for c in dc_fields(Model)})
+
+
 def save(folder, models):
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, CATALOG_CSV)
     tmp = path + ".tmp"
     with open(tmp, "w", newline="", encoding="utf-8-sig") as f:
-        w = csv.DictWriter(f, fieldnames=COLUMNS)
-        w.writeheader()
-        for m in sorted(models, key=sort_key):
-            w.writerow({c.name: getattr(m, c.name) for c in dc_fields(Model)})
+        _write_rows(f, models)
     os.replace(tmp, path)
 
 
@@ -212,6 +289,26 @@ def add_many(folder, models, items):
     return models
 
 
+def update_firmware(folder, models, old, src_path, version):
+    """Give a model a new firmware file and version; its code, client, description and settings stay."""
+    m = Model(**{c.name: getattr(old, c.name) for c in dc_fields(Model)})
+    m.version = version
+    return add(folder, models, m, src_path)
+
+
+def apply_settings(folder, models, family, chip, settings):
+    """Give every model of `family` this chip and these settings. Returns (models, number changed)."""
+    check_settings(family, parse_settings(settings))
+    changed = 0
+    for m in models:
+        if m.family == family and (m.chip, m.settings) != (chip, settings):
+            m.chip, m.settings, m.updated = chip, settings, dt.date.today().isoformat()
+            changed += 1
+    if changed:
+        save(folder, models)
+    return models, changed
+
+
 def _drop_unused_files(folder, models, gone):
     """Delete the files of removed / replaced models that no remaining model uses."""
     used = {m.file for m in models}
@@ -249,16 +346,44 @@ def same_entry(old, client, family, chip, version, settings, crc):
 
 def remove(folder, models, m):
     """Remove a model from the list. Its file stays unless no other model uses it."""
-    models = [x for x in models if x.key != m.key]
+    return remove_many(folder, models, [m])
+
+
+def remove_many(folder, models, gone):
+    """remove() for several models; the catalog is written once."""
+    keys = {m.key for m in gone}
+    models = [x for x in models if x.key not in keys]
     save(folder, models)
-    _drop_unused_files(folder, models, [m])
+    _drop_unused_files(folder, models, gone)
     return models
 
 
-def export_zip(folder, models, zip_path):
-    """Write the catalog and every firmware file it uses into one .zip. Returns the number of models."""
+def edit(folder, models, old, code, client, description, version, settings):
+    """Change a model's details and settings; its firmware file stays. Returns the new model list."""
+    if not normalize(code):
+        raise ValueError("enter a model code")
+    other = find(models, code)
+    if other and other.key != old.key:
+        raise ValueError(f"{other.model} is already in the catalog")
+    check_settings(old.family, parse_settings(settings))
+    m = Model(**{c.name: getattr(old, c.name) for c in dc_fields(Model)})
+    m.model, m.client, m.description, m.version = code, client, description, version
+    m.settings = format_settings(parse_settings(settings))
+    m.updated = dt.date.today().isoformat()
+    models = [x for x in models if x.key != old.key] + [m]
+    save(folder, models)
+    return models
+
+
+def export_zip(folder, models, zip_path, project=None):
+    """Write the project, these models and every firmware file they use into one .zip.
+    Returns the number of models."""
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.write(os.path.join(folder, CATALOG_CSV), CATALOG_CSV)
+        if project is not None:
+            zf.writestr(PROJECT_JSON, _project_text(project))
+        text = io.StringIO()
+        _write_rows(text, models)
+        zf.writestr(CATALOG_CSV, "﻿" + text.getvalue())  # BOM, like save(): Excel reads it as UTF-8
         for rel in sorted({m.file for m in models}):
             rel = _safe_rel(rel)
             zf.write(os.path.join(folder, *rel.split("/")), rel)
@@ -273,6 +398,30 @@ def read_zip(zip_path):
         with zf.open(CATALOG_CSV) as raw:
             text = raw.read().decode("utf-8-sig")
     return _read_rows(io.StringIO(text))
+
+
+def read_zip_project(zip_path):
+    """The project settings in an exported catalog .zip (named after the .zip if it has none)."""
+    name = os.path.splitext(os.path.basename(zip_path))[0]
+    with zipfile.ZipFile(zip_path) as zf:
+        if PROJECT_JSON not in zf.namelist():
+            return Project(name=name)
+        try:
+            return _project_from(json.loads(zf.read(PROJECT_JSON).decode("utf-8-sig")), name)
+        except ValueError:
+            return Project(name=name)
+
+
+def open_zip(zip_path, folder):
+    """Unpack an exported catalog .zip as a catalog of its own in `folder` (which must not hold one).
+    Returns (project, models)."""
+    project = read_zip_project(zip_path)
+    if os.path.exists(os.path.join(folder, CATALOG_CSV)):
+        raise ValueError(f"{folder} already holds a catalog")
+    project.check()
+    models = import_zip(folder, [], zip_path)  # checks every file before anything is written
+    save_project(folder, project)
+    return project, models
 
 
 def compare(models, incoming):

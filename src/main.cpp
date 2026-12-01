@@ -9,6 +9,7 @@
 #include <StreamString.h>
 
 #include "family.h"
+#include "indicator.h"
 #include "pins.h"
 #include "storage.h"
 #include "web.h"
@@ -20,29 +21,6 @@
 using storage::cfg;
 using storage::meta;
 using storage::stats;
-
-// ---------------------------------------------------------------- indicators
-
-static void ledBusy(bool on) { digitalWrite(PIN_LED_BUSY, on ? LOW : HIGH); }
-
-static void ledResult(int result) {  // 1 pass, 0 fail, -1 off
-  digitalWrite(PIN_LED_PASS, result == 1);
-  digitalWrite(PIN_LED_FAIL, result == 0);
-}
-
-static void beep(uint32_t ms, uint8_t times) {
-#if PIN_BUZZER >= 0
-  for (uint8_t i = 0; i < times; i++) {
-    digitalWrite(PIN_BUZZER, HIGH);
-    delay(ms);
-    digitalWrite(PIN_BUZZER, LOW);
-    if (i + 1 < times) delay(ms);
-  }
-#else
-  (void)ms;
-  (void)times;
-#endif
-}
 
 // ---------------------------------------------------------------- events
 
@@ -56,11 +34,20 @@ void family::evt(const char *fmt, ...) {
   va_end(ap);
   Serial.println(buf);
   web::pushEvent(buf);
+  if (!strncmp(buf + 5, "STATE ", 6) && strcmp(buf + 11, "idle")) ind::stage(buf + 11);
 }
 
 using family::evt;
 
-static void evtCount() { evt("COUNT %u %u", stats.pass, stats.fail); }
+// COUNT <total pass> <total fail> <slot> <slot pass> <slot fail>
+static void evtCount() {
+  uint8_t i = cfg.slot ? cfg.slot - 1 : 0;
+  evt("COUNT %u %u %u %u %u", stats.pass, stats.fail, cfg.slot, cfg.slot ? stats.slotPass[i] : 0,
+      cfg.slot ? stats.slotFail[i] : 0);
+}
+
+// SLOTS <selected> <used> <name>: the firmware library or the selection changed
+static void evtSlots() { evt("SLOTS %u %u %s", cfg.slot, storage::slotsUsed(), meta.valid ? meta.name : "-"); }
 
 static void onProgress(const char *stage, uint8_t pct) {
   static uint32_t lastMs = 0;
@@ -68,7 +55,7 @@ static void onProgress(const char *stage, uint8_t pct) {
     lastMs = millis();
     evt("PROGRESS %s %u", stage, pct);
   }
-  ledBusy((millis() / 100) & 1);
+  ind::progress(stage, pct);
   web::loop();  // keep the web UI responsive (status and progress only) while flashing
 }
 
@@ -81,13 +68,12 @@ static void runFlash() {
   if (s_busy) return;
   s_busy = true;
   uint32_t t0 = millis();
-  ledResult(-1);
-  ledBusy(true);
+  ind::stage("connect");
 
   family::Result r;
   File img;
   if (!meta.valid) {
-    r.err = "No firmware image stored - upload one first";
+    r.err = "No firmware selected - upload or select one first";
     r.counted = false;
   } else if (!(img = LittleFS.open(storage::imgPath(), "r"))) {
     r.err = "Cannot open stored image";
@@ -97,21 +83,20 @@ static void runFlash() {
   if (img) img.close();
 
   uint32_t ms = millis() - t0;
-  ledBusy(false);
   if (!r.err) {
     stats.pass++;
+    stats.slotPass[cfg.slot - 1]++;
     storage::saveStats();
     evt("RESULT PASS %u %s %s", ms, r.chip, r.id);
-    ledResult(1);
-    beep(80, 1);
+    ind::result(true);
   } else {
     if (r.counted) {
       stats.fail++;
+      if (cfg.slot) stats.slotFail[cfg.slot - 1]++;
       storage::saveStats();
     }
     evt("RESULT FAIL %d %s", r.counted ? 1 : 0, r.err);
-    ledResult(0);
-    beep(150, 3);
+    ind::result(false);
   }
   evtCount();
   evt("STATE idle");
@@ -135,6 +120,7 @@ static void pollAuto() {
       s_autoHits = present ? s_autoHits + 1 : 0;
       if (s_autoHits >= 2) {
         evt("TARGET present");
+        ind::target(true);
         s_auto = AUTO_SETTLING;
         s_autoTimer = millis();
         return;
@@ -150,6 +136,7 @@ static void pollAuto() {
       s_autoHits = present ? 0 : s_autoHits + 1;
       if (s_autoHits >= 3) {  // gone for 3 probes
         evt("TARGET absent");
+        ind::target(false);
         s_auto = AUTO_ARMED;
         s_autoHits = 0;
       }
@@ -158,17 +145,43 @@ static void pollAuto() {
   s_autoTimer = millis();
 }
 
-// ---------------------------------------------------------------- button
+// ---------------------------------------------------------------- buttons
 
-static void pollButton() {
-  static bool last = true;
-  static uint32_t changed = 0;
-  bool now = digitalRead(PIN_BUTTON);
-  if (now != last && millis() - changed > 30) {
+static void showReady() { ind::ready(meta.valid, cfg.mode == storage::MODE_AUTO, cfg.slot); }
+
+// Debounced active-low push button; true once per press.
+struct Button {
+  int8_t pin;
+  bool last = true;
+  uint32_t changed = 0;
+  explicit Button(int8_t p) : pin(p) {}
+  bool pressed() {
+    if (pin < 0) return false;
+    bool now = digitalRead(pin);
+    if (now == last || millis() - changed < 30) return false;
     changed = millis();
     last = now;
-    if (!now) runFlash();  // pressed (active low)
+    return !now;
   }
+};
+
+static Button s_btnFlash(PIN_BUTTON);   // SW1
+static Button s_btnMode(PIN_BUTTON2);   // SW2
+
+// SW2: switch between button and auto mode (saved, like "SET mode ...").
+static void toggleMode() {
+  cfg.mode = cfg.mode == storage::MODE_AUTO ? storage::MODE_BUTTON : storage::MODE_AUTO;
+  storage::saveConfig();
+  s_auto = AUTO_ARMED;
+  s_autoHits = 0;
+  bool autoMode = cfg.mode == storage::MODE_AUTO;
+  evt("MODE %s", autoMode ? "auto" : "button");
+  ind::modeChanged(autoMode);
+}
+
+static void pollButtons() {
+  if (s_btnFlash.pressed()) runFlash();
+  if (s_btnMode.pressed() && !s_busy) toggleMode();
 }
 
 // ---------------------------------------------------------------- upload
@@ -176,6 +189,7 @@ static void pollButton() {
 static File s_up;
 static uint32_t s_upSize = 0, s_upCrc = 0, s_upRecv = 0;
 static storage::ImageMeta s_upMeta;
+static uint8_t s_upSlot = 0;  // slot the upload goes to
 
 static int hexNibble(char c) {
   if (c >= '0' && c <= '9') return c - '0';
@@ -191,12 +205,14 @@ static const char *uploadWrite(const uint8_t *data, size_t n) {
   if (s_up.write(data, n) != n) return "filesystem write failed";
   s_upCrc = storage::crc32Update(s_upCrc, data, n);
   s_upRecv += n;
+  ind::upload(s_upRecv, s_upSize);
   return nullptr;
 }
 
 static void uploadAbort() {
   if (s_up) s_up.close();
   LittleFS.remove(storage::IMG_TMP);
+  showReady();
 }
 
 // ---------------------------------------------------------------- commands
@@ -222,9 +238,43 @@ String family::infoString() {
   s += " name=" + String(meta.name[0] ? meta.name : "-");
   s += " " + family::active().imageInfo();
   s += " pass=" + String(stats.pass) + " fail=" + String(stats.fail);
+  s += " slots=" + String(storage::slotsUsed()) + " max=" + String(storage::SLOT_COUNT);
+  uint8_t i = cfg.slot ? cfg.slot - 1 : 0;
+  s += " spass=" + String(cfg.slot ? stats.slotPass[i] : 0) + " sfail=" + String(cfg.slot ? stats.slotFail[i] : 0);
   s += " free=" + String(storage::fsFree());
   s += " " + storage::configString();
   return s;
+}
+
+// sel= used= max= free= family=, then one "<n>:<size>:<crc>:<pass>:<fail>:<name>" per stored firmware
+static String listString() {
+  String s = "sel=" + String(cfg.slot) + " used=" + String(storage::slotsUsed()) +
+             " max=" + String(storage::SLOT_COUNT) + " free=" + String(storage::fsFree()) +
+             " family=" + storage::FAMILY_NAMES[cfg.family];
+  for (uint8_t n = 1; n <= storage::SLOT_COUNT; n++) {
+    const storage::ImageMeta &m = storage::slots[n - 1];
+    if (!m.valid) continue;
+    char buf[100];
+    snprintf(buf, sizeof(buf), " %u:%u:0x%08X:%u:%u:%s", n, m.size, m.crc, stats.slotPass[n - 1],
+             stats.slotFail[n - 1], m.name[0] ? m.name : "-");
+    s += buf;
+  }
+  return s;
+}
+
+// "3" -> 3 when 1..SLOT_COUNT, else 0
+static uint8_t parseSlot(const char *s) {
+  char *end;
+  unsigned long n = strtoul(s, &end, 10);
+  return end != s && n >= 1 && n <= storage::SLOT_COUNT ? n : 0;
+}
+
+static void slotsChanged() {
+  s_auto = AUTO_ARMED;
+  s_autoHits = 0;
+  if (!s_busy) showReady();
+  evtSlots();
+  evtCount();
 }
 
 static void handleLine(char *line) {
@@ -239,9 +289,47 @@ static void handleLine(char *line) {
     reply(c, "FLASHER " FW_VERSION);
   } else if (cmd == "INFO") {
     reply(c, family::infoString());
+  } else if (cmd == "LIST") {
+    reply(c, listString());
+  } else if (cmd == "SELECT") {
+    uint8_t n = parseSlot(args);
+    if (!n || !storage::slots[n - 1].valid) return replyErr(c, "no firmware in that slot");
+    storage::selectSlot(n);
+    reply(c, family::infoString());
+    slotsChanged();
+    ind::slotSelected(n);
+  } else if (cmd == "DELETE") {
+    // DELETE <n> | all
+    if (!strcasecmp(args, "all")) {
+      for (uint8_t n = 1; n <= storage::SLOT_COUNT; n++)
+        if (storage::slots[n - 1].valid) storage::deleteSlot(n);
+    } else {
+      uint8_t n = parseSlot(args);
+      if (!n || !storage::slots[n - 1].valid) return replyErr(c, "no firmware in that slot");
+      storage::deleteSlot(n);
+    }
+    reply(c, listString());
+    slotsChanged();
+  } else if (cmd == "RENAME") {
+    // RENAME <n> <name>
+    char *name = strchr(args, ' ');
+    uint8_t n = parseSlot(args);
+    if (!n || !name || !name[1]) return replyErr(c, "usage: RENAME slot name");
+    if (!storage::renameSlot(n, name + 1)) return replyErr(c, "no firmware in that slot");
+    reply(c, listString());
+    evtSlots();
   } else if (cmd == "BEGIN") {
-    // BEGIN <size> <crc32> <family fields...> <name...>
+    // BEGIN [slot=<n>] <size> <crc32> <family fields...> <name...>
     //   mm32: <base> <target>     fortior: <option bytes, 8 hex>     renesas: <cf bytes> <df bytes>
+    // Without slot=, the image replaces the slot with the same name, or takes the first free slot.
+    uint8_t want = 0;
+    if (!strncasecmp(args, "slot=", 5)) {
+      want = parseSlot(args + 5);
+      if (!want) return replyErr(c, "slot must be 1..7");
+      args = strchr(args, ' ');
+      if (!args) return replyErr(c, "usage: BEGIN [slot=n] size crc fields name");
+      while (*args == ' ') args++;
+    }
     char *save;
     char *tSize = strtok_r(args, " ", &save);
     char *tCrc = strtok_r(nullptr, " ", &save);
@@ -254,16 +342,22 @@ static void handleLine(char *line) {
     char *name = nullptr;
     if (const char *err = family::active().parseImage(fields, s_upMeta, &name)) return replyErr(c, err);
     strlcpy(s_upMeta.name, name ? name : "", sizeof(s_upMeta.name));
-    for (char *p = s_upMeta.name; *p; p++)
-      if (*p == ' ') *p = '_';
-    if (s_upSize == 0 || s_upSize + 8192 > storage::fsFree() + (meta.valid ? meta.size : 0))
+    storage::sanitizeName(s_upMeta.name);
+    for (uint8_t n = 1; n <= storage::SLOT_COUNT && !want && s_upMeta.name[0]; n++)
+      if (storage::slots[n - 1].valid && !strcmp(storage::slots[n - 1].name, s_upMeta.name)) want = n;
+    for (uint8_t n = 1; n <= storage::SLOT_COUNT && !want; n++)
+      if (!storage::slots[n - 1].valid) want = n;
+    if (!want) return replyErr(c, "all 7 firmware slots are used - delete one first");
+    const storage::ImageMeta &old = storage::slots[want - 1];
+    if (s_upSize == 0 || s_upSize + 8192 > storage::fsFree() + (old.valid ? old.size : 0))
       return replyErr(c, "image too large for programmer storage");
+    s_upSlot = want;
     if (s_up) s_up.close();
     s_up = LittleFS.open(storage::IMG_TMP, "w");
     if (!s_up) return replyErr(c, "cannot create file");
     s_upRecv = 0;
     s_upCrc = 0;
-    reply(c);
+    reply(c, "slot=" + String(s_upSlot));
   } else if (cmd == "DATA") {
     // DATA <offset> <hex bytes>
     if (!s_up) return replyErr(c, "no upload in progress");
@@ -290,14 +384,15 @@ static void handleLine(char *line) {
     s_up.close();
     if (s_upRecv != s_upSize || s_upCrc != s_upMeta.crc) {
       LittleFS.remove(storage::IMG_TMP);
+      showReady();
       return replyErr(c, "size/CRC mismatch, upload discarded");
     }
-    LittleFS.remove(storage::imgPath());
-    LittleFS.rename(storage::IMG_TMP, storage::imgPath());
-    meta = s_upMeta;
-    meta.valid = true;
-    storage::saveMeta();
+    if (!storage::commitSlot(s_upSlot, s_upMeta)) {
+      slotsChanged();
+      return replyErr(c, "filesystem error, upload discarded");
+    }
     reply(c, family::infoString());
+    slotsChanged();
   } else if (cmd == "ABORT") {
     uploadAbort();
     reply(c);
@@ -308,20 +403,32 @@ static void handleLine(char *line) {
     char *val = strchr(args, ' ');
     if (!val) return replyErr(c, "usage: SET key value");
     *val++ = 0;
+    if (!strcasecmp(args, "slot")) return replyErr(c, "use SELECT <slot>");
+    if (!strcasecmp(args, "family") && storage::slotsUsed() && strcasecmp(val, storage::FAMILY_NAMES[cfg.family])) {
+      char m[120];
+      snprintf(m, sizeof(m), "the programmer holds %u %s firmware(s) - delete them first (DELETE all)",
+               storage::slotsUsed(), storage::FAMILY_NAMES[cfg.family]);
+      return replyErr(c, m);
+    }
     uint8_t oldFamily = cfg.family;
     if (!storage::setConfig(args, val)) return replyErr(c, "unknown key or value");
     storage::saveConfig();
-    if (cfg.family != oldFamily) {
-      uploadAbort();  // an upload in progress was meant for the other family's slot
-      storage::loadMeta();
-    }
+    if (cfg.family != oldFamily) uploadAbort();  // an upload in progress was for the other family
     family::active().select();
     s_auto = AUTO_ARMED;
     s_autoHits = 0;
+    if (!s_busy) showReady();
     reply(c, storage::configString());
     if (cfg.family != oldFamily) evt("FAMILY %s", storage::FAMILY_NAMES[cfg.family]);
   } else if (cmd == "RESETCNT") {
-    stats = storage::Stats();
+    // RESETCNT: totals and every slot. RESETCNT <n>: slot n only
+    if (*args) {
+      uint8_t n = parseSlot(args);
+      if (!n) return replyErr(c, "slot must be 1..7");
+      stats.slotPass[n - 1] = stats.slotFail[n - 1] = 0;
+    } else {
+      stats = storage::Stats();
+    }
     storage::saveStats();
     reply(c);
     evtCount();
@@ -371,16 +478,13 @@ static bool webBusy() { return s_busy || s_flashPending; }
 // ---------------------------------------------------------------- main
 
 void setup() {
-  pinMode(PIN_LED_BUSY, OUTPUT);
-  pinMode(PIN_LED_PASS, OUTPUT);
-  pinMode(PIN_LED_FAIL, OUTPUT);
+  ind::begin();
+#if PIN_BUTTON >= 0
   pinMode(PIN_BUTTON, INPUT_PULLUP);
-#if PIN_BUZZER >= 0
-  pinMode(PIN_BUZZER, OUTPUT);
-  digitalWrite(PIN_BUZZER, LOW);
 #endif
-  ledBusy(false);
-  ledResult(-1);
+#if PIN_BUTTON2 >= 0
+  pinMode(PIN_BUTTON2, INPUT_PULLUP);
+#endif
 #if PIN_NRST >= 0
   pinMode(PIN_NRST, INPUT);  // Renesas RES released; the target pulls it up
 #endif
@@ -389,13 +493,18 @@ void setup() {
   Serial.begin(SERIAL_BAUD);
   Serial.println();
 
-  if (!storage::begin()) evt("ERROR filesystem mount failed");
+  if (!storage::begin()) {
+    evt("ERROR filesystem mount failed");
+    ind::fault();
+  }
   family::active().select();
 
   web::begin({webCommand, webBusy, uploadWrite});
 
   evt("BOOT FLASHER " FW_VERSION " family=%s", storage::FAMILY_NAMES[cfg.family]);
+  evtSlots();
   evtCount();
+  showReady();
 }
 
 void loop() {
@@ -405,6 +514,7 @@ void loop() {
     s_flashPending = false;
     runFlash();
   }
-  pollButton();
+  pollButtons();
   pollAuto();
+  ind::loop();
 }

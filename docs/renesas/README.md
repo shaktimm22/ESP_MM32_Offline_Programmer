@@ -8,18 +8,18 @@ Wiring, build, UIs and the common protocol are in the [main README](../../README
 
 ## Wiring
 
-| ESP8266 (NodeMCU) | GPIO | RA2E1 | |
-|---|---|---|---|
-| D5 | 14 | **SWCLK** (P300) | |
-| D6 | 12 | **SWDIO** (P108) | |
-| D7 | 13 | **RES** | Recommended. Open drain: the ESP8266 only pulls it low |
-| GND | – | **VSS** | Required |
-| 3V3 | – | VCC | Only if the programmer powers the target |
+| MultiFlasher header | RA2E1 | |
+|---|---|---|
+| CLK (GPIO5) | **SWCLK** (P300) | |
+| DATA (GPIO4) | **SWDIO** (P108) | |
+| NRST (GPIO2) | **RES** | Recommended. Open drain: the ESP8266 only pulls it low |
+| GND | **VSS** | Required |
+| VDD | VCC | Only if the programmer powers the target |
 
 - These are the same pins the E2 Lite uses on its 10-pin connector: SWCLK, SWDIO, RES, VCC, GND.
 - **MD (P201) must stay high** (single-chip mode), as it is on a normal board. If MD is low, the chip starts in its serial boot mode.
 - **RES** is optional, but wire it if possible. With it, the programmer connects **under reset**, so firmware that turns the SWD pins into GPIO, or enters software standby, cannot lock it out. Without it, untick **Use RES pin**, or build with `-D PIN_NRST=-1`.
-- RES on D7 is used only by this family. MM32 and Fortior boards leave D7 unconnected.
+- RES (NRST) is used only by this family. MM32 and Fortior boards leave it unconnected.
 - **Voltage:** a 3.3 V board connects directly. A **5 V board needs a level shifter** on SWCLK/SWDIO, for example a TXS0102 with the target side at the board's VCC. RES needs no shifter because it is only ever pulled low.
 
 ## Image and settings
