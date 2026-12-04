@@ -64,6 +64,12 @@ static void onProgress(const char *stage, uint8_t pct) {
 static bool s_busy = false;
 static bool s_flashPending = false;  // FLASH received; runs from loop() once the reply is sent
 
+// Auto-detect state (pollAuto below); runFlash() also updates it.
+enum AutoState { AUTO_ARMED, AUTO_SETTLING, AUTO_WAIT_REMOVAL };
+static AutoState s_auto = AUTO_ARMED;
+static uint32_t s_autoTimer = 0;
+static uint8_t s_autoHits = 0;
+
 static void runFlash() {
   if (s_busy) return;
   s_busy = true;
@@ -98,17 +104,19 @@ static void runFlash() {
     evt("RESULT FAIL %d %s", r.counted ? 1 : 0, r.err);
     ind::result(false);
   }
+  // Auto mode: a board that answered is done until it is removed, also when FLASH or SW1 started the flash.
+  // Otherwise auto-detect flashes it again (an upload or SELECT re-arms it, and keil_flash.py sends FLASH
+  // right after one).
+  if (cfg.mode == storage::MODE_AUTO && r.counted) {
+    s_auto = AUTO_WAIT_REMOVAL;
+    s_autoHits = 0;
+  }
   evtCount();
   evt("STATE idle");
   s_busy = false;
 }
 
 // ---------------------------------------------------------------- auto detect
-
-enum AutoState { AUTO_ARMED, AUTO_SETTLING, AUTO_WAIT_REMOVAL };
-static AutoState s_auto = AUTO_ARMED;
-static uint32_t s_autoTimer = 0;
-static uint8_t s_autoHits = 0;
 
 static void pollAuto() {
   if (cfg.mode != storage::MODE_AUTO || s_busy) return;

@@ -22,6 +22,7 @@ Wiring, build, UIs and the common protocol are in the [main README](../../README
   - Any other setting can be typed as the 8 hex digits written to 0x3FFC–0x3FFF.
   - The UI shows the CRC the chip must report after programming.
   - If only the option bytes changed, the upload button becomes **Apply options**, which changes them without uploading again.
+  - When flashing from Keil with F8 ([Flash from Keil](../../README.md#flash-from-keil-f8)), pass them as `--opt`, using the bytes from the table below.
 - **FICE timing** (`SET speed`, 50–1000 %, default 100 %): bit timing relative to the Fortior emulator. Raise it (for example to 200 %) for long wires.
 - **Verify** compares the chip's own CRC with the expected one.
 

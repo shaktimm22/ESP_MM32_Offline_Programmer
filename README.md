@@ -102,7 +102,7 @@ python tools/flasher_ui.py      (or double-click tools/run_ui.bat)
 5. Press **Upload to programmer**. The image is CRC-checked and stored in a free slot of the programmer (or the slot with the same name, or the slot chosen in **To:**), selected, and kept through power-off. Repeat for up to 7 firmwares, then pick one under **Stored firmware** (see [below](#stored-firmware-library)).
 6. Choose the **Start mode** and the other settings, then press **Save to programmer**:
    - **Button press:** press the button on the programmer to flash.
-   - **Auto-detect board:** the programmer polls the target. When a board is connected, it waits *Auto-detect settle* ms and then flashes. It flashes again only after the board has been removed.
+   - **Auto-detect board:** the programmer polls the target. When a board is connected, it waits *Auto-detect settle* ms and then flashes. It flashes again only after the board has been removed. This also applies to a board flashed with SW1 or **FLASH**.
 7. Press **FLASH** (F5) or the button on the programmer. Every result is also appended to `tools/flash_log.csv`.
 
 Once the image is uploaded, the PC can be unplugged. The programmer works from its battery or any 5 V USB supply, and the counters are kept on the device.
@@ -207,6 +207,41 @@ To set a password, SSID or hostname, uncomment the `WIFI_AP_*` / `MDNS_HOSTNAME`
 
 The page source is [web/index.html](web/index.html). Every build gzips it into `src/web_page.h` (via `tools/embed_web.py`), so no `uploadfs` is needed. Do not run `uploadfs`: it would erase the stored images and settings.
 
+### Flash from Keil (F8)
+
+Keil's **Flash → Download** (F8) can program the board on the fixture through this programmer, without the Fortior emulator or an MM32-LINK. Keil runs [tools/keil_flash.py](tools/keil_flash.py) as an *external flash tool*: it stores the HEX on the programmer, selects it, flashes the board and prints the result in Keil's *Build Output* window. MDK-ARM (MM32) and C51 (Fortior) are set up the same way.
+
+Once per Keil project:
+1. **Options for Target → Output:** tick **Create HEX File**.
+2. **Options for Target → Utilities:** select **Use External Tool for Flash Programming**, then set:
+   - **Command:** the full path of `tools\keil_flash.bat` in this repository.
+   - **Arguments:** `--port COM5 "#H"`, with the COM port of the USB-serial adapter. Keil replaces `#H` with the full path of the HEX file. Keep the quotes, which paths with spaces need.
+   - **Run Independent:** off. Keil then waits for the tool and shows its output.
+3. Build (F7), then **Download** (F8).
+
+On each download:
+- The image is stored under its file name, in the same slot that an upload of that file from the PC UI uses (else the first free slot). When that slot already holds the same image, nothing is uploaded.
+- That slot is selected, so SW1, auto-detect and the other UIs now program this firmware too.
+- The board is flashed. Keil shows each stage, then `PASS` or `*** FAIL` with the reason. The result is appended to `tools/flash_log.csv`, as for a flash from the UI.
+
+Options go before `"#H"`:
+
+| Option | |
+|---|---|
+| `--port COMn` | The programmer's COM port. Without it, every port is tried. |
+| `--host 192.168.4.1` | Use the programmer's Wi-Fi instead of USB. This PC must be connected to `MCU-Flasher-XXXX`. |
+| `--chip MM32F0020` | MM32 *For chip*. Default: the value stored with this file's image, else `ANY`. |
+| `--opt 00F000FF` | Fortior option bytes, matching the Keil *Fortior C51 FICE Driver Setting* (see [docs/fortior](docs/fortior/README.md)). Default: the value stored with this file's image, else `00F000FF`. |
+| `--slot n` | Store in slot n, replacing what it holds. |
+| `--upload-only` | Store and select the image, do not flash. |
+| `--family mm32` | Stop unless the programmer is set to this family. A programmer with no stored firmware is switched. |
+
+Notes:
+- Only one program can use the COM port. Disconnect the PC UI before pressing F8, or use `--host`.
+- Only the download goes through the programmer. To debug (breakpoints, stepping), use the MM32-LINK or the Fortior emulator as before. To keep both, add a second target under **Project → Manage → Project Items** and set only that one to the external tool.
+- To flash after every build, put the same command line under **Options for Target → User → After Build/Rebuild** instead.
+- `keil_flash.bat` picks a Python 3 and installs pyserial if needed. `keil_flash.py` also works from a command line or build script: exit code 0 = PASS, 1 = FAIL, 2 = not flashed (file, connection or option error).
+
 ## 4. UART protocol (for automation / other front-ends)
 
 The link is 460800 8N1 and line-based (`\n`).
@@ -277,6 +312,8 @@ src/ident.cpp             flash CRC32s for the IDENT board check (SWD families)
 src/storage.cpp           LittleFS: one image per family, settings, counters, MM32 chip table
 src/web.cpp               Wi-Fi AP, captive portal, HTTP API;  web/index.html = the page
 tools/flasher_ui.py       PC UI
+tools/flasher_core.py     image loading, serial link, protocol parsing (shared by the PC UI and keil_flash.py)
+tools/keil_flash.py       Keil external flash tool (Flash > Download); keil_flash.bat starts it
 tools/catalog.py          firmware catalog (model code -> firmware + settings), zip export / import
 docs/<family>/            family guide and datasheets
 re/, captures/fortior/    FICE reverse engineering; captures as .sal sessions or xz-compressed CSV exports
